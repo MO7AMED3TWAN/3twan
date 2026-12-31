@@ -168,34 +168,39 @@ export const projects = [
   },
 ]
 
+// Excerpts from the supplied LinkedIn screenshots. Keep the original spelling.
 export const testimonials = [
   {
-    name: 'Dr. Samar Elbedwehy',
-    role: 'Lecturer, Kafr Elsheikh Uni.',
-    content:
-      'I highly recommend Mohamed Atwan for any opportunity in NLP or Speech Recognition. As his supervisor, I was consistently impressed by his deep technical expertise, creativity, and ability to work independently on complex projects. He is highly proficient with modern tools like PyTorch and HuggingFace and combines strong analytical skills with a solid understanding of linguistics. Professional, reliable, and intellectually curious, Mohamed would be a valuable asset to any team.',
-    rating: 5,
+    name: 'Hossam Allam Allam',
+    role: 'Mentor · Integrated Training Academy',
+    date: 'Jun 11, 2025',
+    content: 'It’s a pleasure to recommend Mohamed, a highly skilled and passionate Data Scientist and AI Instructor. I’ve seen firsthand how he bring complex topics like machine learning, deep learning, and data analytics to life in a way…',
+    photo: '/people/hossam.png',
+    handle: 'hossam-allam-allam-a17ba7204',
   },
   {
-    name: 'Eng. Ahmed Hisham',
-    role: 'Creator of Responify.com',
-    content:
-      'I had the pleasure of mentoring Mohammed Atwan in my Data Science course, and he stood out for his dedication and passion for learning. He consistently went above and beyond to master concepts and delivered an outstanding final project. Mohammed applied his skills with precision, analyzing complex data and presenting clear, meaningful insights. His hard work and determination were evident in the results he achieved. I highly recommend Mohammed to any team looking for a committed and skilled data scientist.',
-    rating: 5,
+    name: 'Mohamed Gomaa',
+    role: 'Director of Technology & AI at Sila Vision',
+    date: 'Oct 23, 2024',
+    content: 'I had the pleasure of mentoring Mohamed Atwan during his time in the Digital Egypt Pioneers Initiative, where he demonstrated exceptional leadership and technical skills. As a Team Leader in the Data Engineering project,…',
+    photo: '/people/mohamed.png',
+    handle: 'devgomaa',
   },
   {
-    name: 'Eng. Mohamed Gomma',
-    role: 'Co-founder & CEO of Daturial',
-    content:
-      'I had the pleasure of mentoring Mohamed Atwan in the Digital Egypt Pioneers Initiative, where he excelled as a Team Leader in a Data Engineering project. He demonstrated strong leadership and technical skills, guiding his team to success and applying data engineering concepts with creativity and precision. Mohamed’s ability to communicate clearly, support his teammates, and tackle challenges proactively was impressive. His dedication to learning and strong work ethic make him a valuable asset. I highly recommend him for any role requiring leadership and technical expertise.',
-    rating: 5,
+    name: 'Samar Elbedwehy',
+    role: 'Assistant Professor at Damietta University',
+    date: 'Oct 16, 2024',
+    content: 'It is my pleasure to highly recommend Mohamed Atwan for any academic or professional opportunity they wish to pursue. As a supervisor , I have had the opportunity to observe his exceptional skills and dedication in the fields…',
+    photo: '/people/samar.png',
+    handle: 'samar-elbedwehy-6a8299128',
   },
   {
-    name: 'Eng. Hossam Allam Allam',
-    role: 'CEO of Integrated Training Academy (ITA)',
-    content:
-      "It’s a pleasure to recommend Mohamed, a highly skilled Data Scientist and AI Instructor. I’ve seen how he makes complex topics like machine learning and deep learning accessible and inspiring. He combines deep technical expertise with an engaging teaching style, using tools like Python, Power BI, and TensorFlow to bridge theory and practice. Beyond his technical skills, Mohamed truly cares about his students' growth—explaining concepts clearly and encouraging critical thinking. I highly recommend him for any opportunity in Data Science and Artificial Intelligence.",
-    rating: 5,
+    name: 'Ahmed Hisham',
+    role: 'Engineering Manager at TJM Labs',
+    date: 'Sep 28, 2024',
+    content: 'I had the pleasure of mentoring Mohammed Atwan during my Data Science course, and I can confidently say that he demonstrated exceptional dedication and a strong passion for learning. Throughout the course,…',
+    photo: '/people/ahmed.png',
+    handle: 'ahmed-hisham-maghrabi',
   },
 ]
 

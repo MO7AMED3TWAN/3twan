@@ -1,19 +1,13 @@
 import { Services, Contact } from './Connect'
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Star,
-  Quote,
-  Sparkle,
-  Award,
-} from 'lucide-react'
-import { profile, articles, testimonials } from './portfolio'
+import { ArrowLeft, ArrowUpRight, Sparkle, Award } from 'lucide-react'
+import { profile, articles } from './portfolio'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
 import Experience from './Experience'
 import Skills from './Skills'
 import Work from './Work'
+import Testimonials from './Testimonials'
 
 function LineArt({ variant }: { variant: number }) {
   return (
@@ -118,34 +112,7 @@ export default function Content({
     case 'services':
       return <Services />
     case 'testimonials':
-      return (
-        <div className="collection two quotes">
-          {testimonials.map((s) => (
-            <figure className="tile" key={s.name}>
-              <div className="rating" aria-label={s.rating + ' out of 5'}>
-                {Array.from({ length: s.rating }, (_, i) => (
-                  <Star fill="currentColor" key={i} />
-                ))}
-                <Quote />
-              </div>
-              <blockquote>“{s.content}”</blockquote>
-              <figcaption>
-                <span className="initials" aria-hidden="true">
-                  {s.name
-                    .split(' ')
-                    .slice(1, 3)
-                    .map((n) => n[0])
-                    .join('')}
-                </span>
-                <div>
-                  <b>{s.name}</b>
-                  <span>{s.role}</span>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      )
+      return <Testimonials />
     case 'blog':
       return article ? (
         <article className="detailPage">

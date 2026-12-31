@@ -316,7 +316,7 @@ function App() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [hash, setHash] = useState(location.hash.slice(1))
   const night = true
-  const [explore, setExplore] = useState(true)
+  const [explore, setExplore] = useState(false)
   const [paused, setPaused] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
@@ -444,7 +444,7 @@ function App() {
             aria-label="Atwan home"
             onClick={(e) => {
               e.preventDefault()
-              setExplore(true)
+              setExplore(false)
             }}
           >
             <img

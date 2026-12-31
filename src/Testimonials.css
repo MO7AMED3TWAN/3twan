@@ -1,0 +1,274 @@
+dialog:has(.rwDeck) {
+  width: min(94vw, 1300px);
+  background:
+    radial-gradient(ellipse at 48% 32%, #10363c, transparent 70%), var(--paper);
+}
+.rwDeck {
+  width: min(92%, 940px);
+  padding-top: clamp(23px, 4vh, 48px);
+}
+.rwPile {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  perspective: 1200px;
+}
+.rwPile[data-dragging] {
+  cursor: grabbing;
+}
+.rwLeaf,
+.rwFront figure {
+  border: 1px solid #91dbce55;
+  border-radius: clamp(20px, 2vw, 34px);
+}
+.rwLeaf {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(120deg, #444136, #1f2c30 50%);
+  border-color: #ffbe765e;
+  transform: translate(-2%, -2%) rotate(-3deg);
+  box-shadow: 0 10px 32px #0003;
+}
+.rwLeaf + .rwLeaf {
+  z-index: -1;
+  background: linear-gradient(240deg, #205453, #0c2a31 55%);
+  transform: translate(2%, -2%) rotate(3deg);
+  border-color: #82e8da70;
+}
+.rwFront {
+  transform: translateX(var(--rwX, 0px)) rotate(var(--rwAngle, 0deg));
+  transition: transform 0.32s ease;
+}
+.rwPile[data-dragging] .rwFront {
+  transition: none;
+}
+.rwFront figure {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(27px, 3.1vw, 52px);
+  background:
+    radial-gradient(ellipse at 105% 2%, #1d4447, transparent 52%),
+    linear-gradient(130deg, #112d34, #091d26);
+  box-shadow: 0 16px 42px #0004;
+}
+.rwFront figcaption,
+.rwSource,
+.rwSource a,
+.rwControls,
+.rwControls > div,
+.rwControls button,
+.rwPortrait {
+  display: flex;
+  align-items: center;
+}
+.rwFront figcaption {
+  gap: 1em;
+}
+.rwFront figcaption strong {
+  display: block;
+  font-size: clamp(21px, 1.8vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+.rwFront figcaption div span {
+  display: block;
+  color: var(--soft);
+  font-size: 0.91em;
+  margin-top: 0.23em;
+}
+.rwPortrait {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+  justify-content: center;
+  width: 2.85em;
+  aspect-ratio: 1;
+  flex: none;
+  color: var(--jade);
+  font-size: 1.38em;
+  font-weight: bold;
+  background: linear-gradient(145deg, #225e5d, #09212c);
+  border: 1px solid #82e8da88;
+  box-shadow: 0 0 0 5px #82e8da0b;
+}
+.rwPortrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rwQuote {
+  width: 3.1em;
+  height: 3.1em;
+  stroke-width: 1;
+  margin-left: auto;
+  fill: var(--accent);
+  color: var(--accent);
+}
+.rwDeck blockquote {
+  font-size: clamp(18px, 1.48vw, 24px);
+  line-height: 1.57;
+  letter-spacing: -0.012em;
+  margin: 1.25em 0;
+  color: #e4eeed;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.rwSource {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 1em;
+  color: var(--soft);
+  font-size: 0.9em;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.rwSource b {
+  color: var(--accent);
+}
+.rwSource a {
+  gap: 0.58em;
+  color: var(--jade);
+  font-weight: bold;
+  min-height: 40px;
+}
+.rwSource a:hover {
+  color: var(--ink);
+}
+.rwSource a svg:last-child {
+  width: 1em;
+}
+.rwControls {
+  margin-top: clamp(32px, 5vh, 58px);
+  justify-content: center;
+  gap: 1.1em;
+}
+.rwControls button {
+  justify-content: center;
+  min-height: 44px;
+}
+.rwControls > button {
+  border-radius: 50%;
+  width: 2.9em;
+  height: 2.9em;
+  min-width: 44px;
+  background: var(--wash);
+  color: var(--jade);
+  border: 1px solid var(--hair);
+}
+.rwControls > button:hover {
+  background: var(--jade);
+  color: var(--paper);
+}
+.rwControls > div button {
+  width: 28px;
+}
+.rwControls > div button:after {
+  content: '';
+  height: 7px;
+  width: 7px;
+  border-radius: 8px;
+  background: #91b2b5;
+}
+.rwControls > div button[aria-current]:after {
+  width: 23px;
+  background: var(--jade);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rwFront figure {
+    animation: rwDeal 0.43s cubic-bezier(0.19, 0.8, 0.26, 1) both;
+    --rwSide: 1;
+  }
+  .rwFront figure[data-from='-1'] {
+    --rwSide: -1;
+  }
+  .rwControls > div button:after {
+    transition: width 0.25s;
+  }
+}
+@keyframes rwDeal {
+  from {
+    transform: translateX(calc(10% * var(--rwSide)))
+      rotateY(calc(-16deg * var(--rwSide))) rotate(calc(3deg * var(--rwSide)));
+    opacity: 0.25;
+  }
+}
+@media (max-width: 700px) {
+  .rwDeck {
+    width: 96%;
+    padding-top: 18px;
+  }
+  .rwFront figure {
+    padding: 19px 17px 12px;
+  }
+  .rwFront figcaption {
+    gap: 12px;
+  }
+  .rwFront figcaption strong {
+    font-size: 18px;
+  }
+  .rwFront figcaption div span {
+    font-size: 13px;
+  }
+  .rwPortrait {
+    font-size: 16px;
+  }
+  .rwQuote {
+    display: none;
+  }
+  .rwDeck blockquote {
+    font-size: 16px;
+    line-height: 1.51;
+    margin: 1em 0;
+  }
+  .rwSource {
+    font-size: 13px;
+    padding-top: 0.55em;
+  }
+  .rwLeaf {
+    transform: translate(-1%, -1.5%) rotate(-1.45deg);
+  }
+  .rwLeaf + .rwLeaf {
+    transform: translate(1%, -1.5%) rotate(1.45deg);
+  }
+  .rwControls {
+    margin-top: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rwFront {
+    transition: none;
+  }
+}
+.rwFront figcaption div .rwDate {
+  font-size: 0.8em;
+  color: var(--accent);
+  margin-top: 0.32em;
+}
+.rwPortrait img[hidden] {
+  display: none;
+}
+.rwPortrait img {
+  background: #0d3036;
+}
+.rwSource {
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 0;
+}
+.rwSource a + a {
+  color: var(--soft);
+  font-weight: 400;
+}
+@media (max-width: 480px) {
+  .rwSource a {
+    gap: 0.28em;
+  }
+  .rwSource a + a svg {
+    display: none;
+  }
+}
