@@ -60,6 +60,20 @@ const secondary = {
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
 const Content = lazy(loadContent)
+// Real links work in search results and new tabs. Ordinary clicks stay in the orbit UI.
+function openPanel(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  event.preventDefault()
+  location.hash = event.currentTarget.pathname.replace(/^\/|\/$/g, '')
+}
+
 function Galaxy({
   night,
   explore,
@@ -301,7 +315,8 @@ function Galaxy({
       <div id="sections" inert={!explore} aria-hidden={!explore}>
         {Object.entries(panels).map(([id, [name, Icon, x, y]], i) => (
           <a
-            href={'#' + id}
+            href={id === 'services' ? '/services/' : '#' + id}
+            onClick={id === 'services' ? openPanel : undefined}
             key={id}
             className={'satellite ' + id}
             style={
@@ -341,7 +356,9 @@ function Galaxy({
 function App() {
   const greet = useRef(false)
   const [turns, setTurns] = useState<Turn[]>([])
-  const [hash, setHash] = useState(location.hash.slice(1))
+  const [hash, setHash] = useState(
+    typeof location === 'undefined' ? '' : location.hash.slice(1),
+  )
   const [night, setNight] = useState(() => {
     try {
       return localStorage.getItem('atwan.theme') !== 'light'
@@ -361,7 +378,9 @@ function App() {
   }, [night])
   const [explore, setExplore] = useState(false)
   const [paused, setPaused] = useState(
-    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () =>
+      typeof matchMedia !== 'undefined' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -376,11 +395,13 @@ function App() {
   const [menu, setMenu] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const [previous, setPrevious] = useState<string>(
-    history.state?.previous || '',
+    typeof history === 'undefined' ? '' : history.state?.previous || '',
   )
   const [reverse, setReverse] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const currentIndex = useRef<number>(history.state?.portfolioIndex ?? 0)
+  const currentIndex = useRef<number>(
+    typeof history === 'undefined' ? 0 : (history.state?.portfolioIndex ?? 0),
+  )
   const Icon = key ? pages[key][1] : UserRound
   const title = key ? pages[key][0] : ''
   useEffect(() => {
@@ -496,7 +517,7 @@ function App() {
         className="stage"
         onClickCapture={(e) => {
           if (box.current?.open || !(e.target instanceof Element)) return
-          origin.current = e.target.closest('a[href^="#"]')
+          origin.current = e.target.closest('a')
         }}
       >
         <header className="top">
@@ -532,7 +553,7 @@ function App() {
               <span />
               AI Engineer <i /> Natural Language Processing
             </div>
-            <h1>
+            <h1 aria-label="Mohamed Atwan">
               Mohamed
               <br />
               <em>Atwan</em>
@@ -544,7 +565,8 @@ function App() {
             </h1>
             <p>
               I build AI agents and retrieval systems. My speech models
-              transcribe formal and Egyptian Arabic in noisy recordings.
+              transcribe Modern Standard Arabic and Egyptian Arabic in noisy
+              recordings.
             </p>
           </div>
           <div className="career">
@@ -593,14 +615,14 @@ function App() {
             paused={paused}
           />
           <nav className="evidence" aria-label="Featured projects">
-            <a href="#projects/arabic-asr">
+            <a href="/projects/arabic-asr/" onClick={openPanel}>
               <Award aria-hidden="true" />
               <span>
                 <strong>Arabic Speech Recognition</strong>
                 5th at MTC-AIC2 <ArrowUpRight aria-hidden="true" />
               </span>
             </a>
-            <a href="#projects/hadith-ai">
+            <a href="/projects/hadith-ai/" onClick={openPanel}>
               <GraduationCap aria-hidden="true" />
               <span>
                 <strong>Hadith Retrieval Assistant</strong>
