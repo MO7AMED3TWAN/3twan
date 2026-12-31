@@ -1,0 +1,283 @@
+dialog:has(.careerMap) {
+  background:
+    radial-gradient(
+      ellipse 32% 56% at 75% 40%,
+      color-mix(in srgb, var(--jade) 9%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 29% 56% at 17% 49%,
+      color-mix(in srgb, var(--accent) 6%, transparent),
+      transparent
+    ),
+    var(--paper);
+}
+.careerMap {
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  margin-block: 0.3em 0.65em;
+}
+.careerMap::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1em 0 auto;
+  height: 19cqw;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  background: radial-gradient(circle, var(--hair) 0.8px, transparent 1px)
+    center/1.35cqw 1.35cqw;
+  opacity: 0.7;
+}
+.careerRoutes {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  z-index: -1;
+  overflow: visible;
+  stroke-width: 1;
+}
+.routeLight {
+  filter: blur(4px);
+}
+.drawRoute {
+  stroke-dasharray: 1;
+  animation: careerDraw 1.35s 0.16s ease-out backwards;
+}
+.routePulse {
+  animation: careerFlow 1.8s linear infinite;
+}
+@keyframes careerDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes careerFlow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.careerStops {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  text-align: center;
+}
+.careerStops li {
+  --tone: var(--jade);
+  --stop: 8.667cqw;
+  --delay: 0.32s;
+  position: relative;
+  padding: 17.84cqw 1.55cqw 0;
+  width: 30%;
+  animation: reveal 0.55s var(--delay) backwards;
+}
+.careerStops .currentStop {
+  --stop: 7.167cqw;
+  --delay: 0.49s;
+  width: 40%;
+}
+.careerStops .consultingStop {
+  --tone: var(--accent);
+  --stop: 10.917cqw;
+  --delay: 0.15s;
+}
+.careerPoint {
+  position: absolute;
+  top: var(--stop);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 6.25cqw;
+  height: 6.25cqw;
+  color: var(--tone);
+}
+.currentStop .careerPoint {
+  width: 7.35cqw;
+  height: 7.35cqw;
+}
+.careerOrbit,
+.careerIcon {
+  position: absolute;
+  border-radius: 50%;
+}
+.careerOrbit {
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, currentColor 65%, transparent);
+  animation: rotate 55s linear infinite;
+}
+.careerOrbit::before,
+.careerOrbit::after {
+  content: '';
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+.careerOrbit::after {
+  left: 100%;
+  width: 5%;
+  color: var(--accent);
+}
+.currentStop .careerOrbit {
+  border-style: solid;
+  animation-duration: 25s;
+}
+.currentStop .careerOrbit::before {
+  width: 8%;
+  box-shadow: 0 0 0.7em currentColor;
+}
+.careerIcon {
+  inset: 10%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tone) 9%, var(--paper));
+  border: 1px solid color-mix(in srgb, currentColor 58%, transparent);
+  box-shadow:
+    0 0 2.2em color-mix(in srgb, var(--tone) 22%, transparent),
+    0 0 0 0.28em var(--paper);
+  transition:
+    transform 0.32s ease,
+    box-shadow 0.32s;
+}
+.careerIcon svg {
+  width: 51%;
+  height: 51%;
+  stroke-width: 1.55;
+}
+.currentStop .careerIcon {
+  color: var(--lit);
+  background: var(--jade);
+  border: none;
+}
+.careerStops li:hover .careerIcon {
+  transform: scale(1.09);
+  box-shadow: 0 0 2.2em color-mix(in srgb, var(--tone) 36%, transparent);
+}
+.careerDate,
+.careerTeam {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  font-weight: 700;
+}
+.careerDate {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  bottom: calc(100% - var(--stop) + 4.65cqw);
+  font-size: clamp(14px, 1.31cqw, 22px);
+  color: var(--tone);
+  line-height: 1.3;
+}
+.currentStop .careerDate {
+  bottom: calc(100% - var(--stop) + 5.12cqw);
+}
+.careerDate span {
+  width: 0.44em;
+  height: 0.44em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 0.25em color-mix(in srgb, currentColor 12%, transparent);
+}
+.careerStops h3 {
+  letter-spacing: -0.043em;
+  font-size: 2.16cqw;
+  line-height: 1.18;
+}
+.careerTeam {
+  color: var(--tone);
+  font-size: clamp(14px, 1.31cqw, 22px);
+  margin: 0.62em 0 0.97em;
+}
+.careerTeam svg {
+  width: 1.36em;
+  height: 1.36em;
+}
+.careerStops p {
+  font-size: clamp(15px, 1.31cqw, 22px);
+  line-height: 1.63;
+}
+@container (max-width:900px) {
+  .careerMap .careerRoutes {
+    display: none;
+  }
+  .careerStops {
+    display: block;
+    text-align: left;
+    --rail: clamp(48px, 12cqw, 82px);
+  }
+  .careerStops li,
+  .careerStops .currentStop {
+    width: 100%;
+    padding: 0 0 1.7em calc(var(--rail) + 1.2em);
+    --delay: 0.22s;
+  }
+  .careerStops .currentStop {
+    --delay: 0.12s;
+  }
+  .careerStops .consultingStop {
+    --delay: 0.32s;
+    padding-bottom: 0;
+  }
+  .careerStops li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--rail) / 2);
+    top: calc(var(--rail) / 2);
+    height: 100%;
+    width: 2px;
+    background: linear-gradient(var(--jade), var(--end, var(--jade)));
+    box-shadow: 0 0 5px var(--wash);
+    opacity: 0.64;
+    transform-origin: top;
+    animation: careerDrop 0.65s var(--delay) backwards;
+  }
+  .careerStops li:nth-last-child(2) {
+    --end: var(--accent);
+  }
+  .careerStops .careerPoint {
+    left: 0;
+    top: 0;
+    width: var(--rail);
+    height: var(--rail);
+    transform: none;
+  }
+  .careerStops .careerDate {
+    position: static;
+    justify-content: flex-start;
+    font-size: clamp(13px, 3.8cqw, 16px);
+    margin-bottom: 0.45em;
+  }
+  .careerStops h3 {
+    font-size: clamp(22px, 6.6cqw, 32px);
+    text-wrap: balance;
+  }
+  .careerTeam {
+    justify-content: flex-start;
+    line-height: 1.32;
+    margin: 0.55em 0 0.75em;
+    font-size: clamp(14px, 3.8cqw, 17px);
+  }
+  .careerStops p {
+    font-size: clamp(15px, 4cqw, 17px);
+    line-height: 1.54;
+  }
+}
+@keyframes careerDrop {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (max-width: 1060px) {
+  .careerMap:before {
+    display: none;
+  }
+}

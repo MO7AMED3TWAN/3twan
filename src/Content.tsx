@@ -25,12 +25,12 @@ import {
   articles,
   services,
   skillCategories,
-  experience,
   testimonials,
 } from './portfolio'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
+import Experience from './Experience'
 
 function Tags({ items }: { items: string[] }) {
   return (
@@ -410,22 +410,7 @@ export default function Content({
         </>
       )
     case 'experience':
-      return (
-        <>
-          <div className="timeline">
-            {experience.map((e) => (
-              <section className="entry" key={e.role}>
-                <small>{e.period}</small>
-                <div>
-                  <h3>{e.role}</h3>
-                  <b>{e.company}</b>
-                </div>
-                <p>{e.description}</p>
-              </section>
-            ))}
-          </div>
-        </>
-      )
+      return <Experience />
     case 'services':
       return (
         <>
