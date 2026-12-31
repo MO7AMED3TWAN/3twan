@@ -336,14 +336,7 @@ export default function Content({
   }
   switch (section) {
     case 'assistant':
-      return (
-        <div className="split assistantPage">
-          <div className="voiceArt" aria-hidden="true">
-            <img src="/aurora.webp" alt="" />
-          </div>
-          <Guide {...chat} />
-        </div>
-      )
+      return <Guide {...chat} />
     case 'projects':
       return <Work slug={slug} />
     case 'contact':

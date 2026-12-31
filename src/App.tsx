@@ -28,7 +28,7 @@ import {
   FileText,
   MousePointerClick,
   Sparkle,
-  Bot,
+  AudioLines,
 } from 'lucide-react'
 import { paths } from './marks'
 import { profile } from './portfolio'
@@ -50,7 +50,7 @@ const panels = {
 const secondary = {
   contact: ['Contact', Mail],
   certificates: ['Huawei certifications', Award],
-  assistant: ['Portfolio assistant', Bot],
+  assistant: ['Talk to me', AudioLines],
 } as const
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
@@ -312,6 +312,7 @@ function Galaxy({
   )
 }
 function App() {
+  const greet = useRef(false)
   const [turns, setTurns] = useState<Turn[]>([])
   const [hash, setHash] = useState(location.hash.slice(1))
   const night = true
@@ -485,6 +486,10 @@ function App() {
               onFocus={() => void loadContent().catch(() => {})}
               onPointerEnter={() => void loadContent().catch(() => {})}
               href="#assistant"
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                  greet.current = true
+              }}
               aria-keyshortcuts="/"
             >
               <Mic aria-hidden="true" /> Talk to me
@@ -576,7 +581,7 @@ function App() {
                   <Content
                     section={key}
                     slug={slug}
-                    chat={{ turns, setTurns }}
+                    chat={{ turns, setTurns, greet }}
                   />
                 </Suspense>
               </div>
