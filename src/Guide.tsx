@@ -29,7 +29,7 @@ function lookup(input: string, ar: boolean) {
   const t = (en: string, arabic: string) => (ar ? arabic : en)
   const topics: [RegExp, string, string][] = [
     [
-      /hadith|حديث|احاديث|qwen|rag\b/,
+      /hadith|حديث|احاديث|qwen|\brag\b/,
       'projects/hadith-ai',
       t(
         projects[0].description,
@@ -37,7 +37,7 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
     [
-      /speech|recognition|asr|arabic|صوت|كلام|عربي|نطق|لهج/,
+      /speech|recognition|asr|arabic|صوت|كلام|نطق|لهج/,
       'projects/arabic-asr',
       t(
         projects[1].description,
@@ -57,7 +57,7 @@ function lookup(input: string, ar: boolean) {
       'certificates',
       t(
         'Mohamed has six Huawei certifications across AI and cloud services.',
-        'محمد عنده ست شهادات من هواوي في الذكاء الاصطناعي والكلاود.',
+        'محمد معاه ٦ شهادات من هواوي في الذكاء الاصطناعي والخدمات السحابية، منها HCIP-AI وHCIA-AI.',
       ),
     ],
     [
@@ -72,8 +72,14 @@ function lookup(input: string, ar: boolean) {
       /contact|hire|email|call|book|اتصل|تواصل|ايميل|احجز/,
       'contact',
       t(
-        'You can contact Mohamed by email or WhatsApp, or request a consultation.',
-        'تقدر تتواصل مع محمد بالإيميل أو واتساب أو تطلب استشارة.',
+        'Email Mohamed at ' +
+          profile.email +
+          ' or reach him on WhatsApp at ' +
+          profile.phone +
+          '.',
+        'تقدر تبعت لمحمد على ' +
+          profile.email +
+          ' أو تكلمه على واتساب من صفحة التواصل.',
       ),
     ],
     [
@@ -93,15 +99,15 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
     [
-      /experience|huawei|job|career|خبر|هواوي|وظيف/,
+      /experience|huawei|job|career|where does|work at|خبر|هواوي|هواوى|وظيف|بيشتغل فين|شغال فين/,
       'experience',
       t(
         experience[0].description,
-        'محمد بيصمم حلول ذكاء اصطناعي للشركات في هواوي كلاود.',
+        'محمد مهندس حلول ذكاء اصطناعي في هواوي كلاود، وبيصمّم أنظمة لمعالجة اللغة للشركات.',
       ),
     ],
     [
-      /project|work|مشروع|مشاريع|شغل/,
+      /project|portfolio|his work|your work|^work$|مشروع|مشاريع|اعمال|شغل/,
       'projects',
       t(
         projects.map((p) => p.title).join(' · '),
@@ -109,7 +115,7 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
     [
-      /skill|stack|tool|nlp|مهار|ادوات|تقني/,
+      /skill|stack|tool|nlp|مهار|ادوات|تقني|تكنولوجي/,
       'skills',
       t(
         skillCategories.map((s) => s.title).join(' · '),
@@ -117,7 +123,15 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
     [
-      /who|about|mohamed|atwan|مين|محمد|عطوان/,
+      /\bcv\b|resume|سيرته|السيره|السيرة|سي في/,
+      'certificates',
+      t(
+        'You can open Mohamed’s CV from the certifications panel.',
+        'تقدر تفتح السيرة الذاتية لمحمد من قسم الشهادات.',
+      ),
+    ],
+    [
+      /hello|^hi\b|مرحبا|اهلا|who|about|mohamed|atwan|مين|محمد|عطوان|عرفني/,
       'about',
       t(
         profile.bio[0],
@@ -143,65 +157,83 @@ function lookup(input: string, ar: boolean) {
     ),
   }
 }
-export default function Guide({ ar }: { ar: boolean }) {
+export type Turn = {
+  input: string
+  answer: string
+  target: string
+  arabic: boolean
+}
+// Keep context across hash navigation only. No chat data is persisted.
+export type ChatProps = { turns: Turn[]; setTurns: (turns: Turn[]) => void }
+export default function Guide({ turns, setTurns }: ChatProps) {
   const [query, setQuery] = useState('')
-  const [result, setResult] = useState({ answer: '', target: '' })
   const [listening, setListening] = useState(false)
   const [spoken, setSpoken] = useState(false)
+  const [voiceLang, setVoiceLang] = useState(
+    turns.at(-1)?.arabic ? 'ar-EG' : 'en-US',
+  )
+  const [warning, setWarning] = useState('')
   const mic = useRef<Dictation | null>(null)
-  const timer = useRef<number>(0)
-  const t = (en: string, arabic: string) => (ar ? arabic : en)
+  const thread = useRef<HTMLDivElement>(null)
   useEffect(
     () => () => {
-      window.clearTimeout(timer.current)
-      mic.current?.abort()
+      const current = mic.current
+      mic.current = null
+      current?.abort()
       window.speechSynthesis?.cancel()
     },
     [],
   )
-  function ask(input: string, voice = false) {
-    if (!input.trim()) return
-    window.clearTimeout(timer.current)
-    const reply = lookup(input, ar)
-    setQuery(input)
-    setResult(reply)
-    const play = voice || spoken
-    if (play && window.speechSynthesis) {
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight
+  }, [turns])
+  function ask(raw: string, voice = false) {
+    const input = raw.trim()
+    if (!input) return
+    const arabic = /\p{Script=Arabic}/u.test(input)
+    const lang = arabic ? 'ar-EG' : 'en-US'
+    const reply = lookup(input, arabic)
+    setTurns([...turns.slice(-19), { input, ...reply, arabic }])
+    setQuery('')
+    setVoiceLang(lang)
+    setWarning('')
+    if ((voice || spoken) && window.speechSynthesis) {
       speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(reply.answer)
-      utterance.lang = ar ? 'ar-EG' : 'en-US'
+      utterance.lang = lang
       speechSynthesis.speak(utterance)
     }
-    if (reply.target)
-      timer.current = window.setTimeout(
-        () => {
-          location.hash = reply.target
-        },
-        play ? 6500 : 2000,
-      )
+    if (
+      reply.target &&
+      /^(?:open |go to |take me to |افتح |وديني )/i.test(input)
+    )
+      window.location.assign('#' + reply.target)
   }
   function dictate() {
     if (!recognition) return
     if (listening) {
       mic.current?.abort()
+      mic.current = null
+      setListening(false)
       return
     }
-    window.clearTimeout(timer.current)
+    window.speechSynthesis?.cancel()
+    setWarning('')
     const audio = new recognition()
     mic.current = audio
-    audio.lang = ar ? 'ar-EG' : 'en-US'
-    audio.onresult = (e) => ask(e.results[0][0].transcript, true)
-    audio.onerror = () => {
-      setListening(false)
-      setResult({
-        answer: t(
-          'Voice unavailable. Type your question below.',
-          'الصوت غير متاح. اكتب سؤالك.',
-        ),
-        target: '',
-      })
+    audio.lang = voiceLang
+    audio.onresult = (e) => {
+      if (mic.current === audio) ask(e.results[0][0].transcript, true)
     }
-    audio.onend = () => setListening(false)
+    audio.onerror = () => {
+      if (mic.current === audio) {
+        setListening(false)
+        setWarning('Voice unavailable. Type your question instead.')
+      }
+    }
+    audio.onend = () => {
+      if (mic.current === audio) setListening(false)
+    }
     try {
       setListening(true)
       audio.start()
@@ -210,24 +242,35 @@ export default function Guide({ ar }: { ar: boolean }) {
     }
   }
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="guide">
-      <small>
-        {t(
-          'Interactive preview · keyword search',
-          'معاينة تفاعلية · بحث بالكلمات',
-        )}
-      </small>
-      <h3>{t('What would you like to explore?', 'تحب تعرف إيه عن محمد؟')}</h3>
-      <div className="prompts">
-        {(ar
-          ? ['مشروع الكلام العربي', 'شهادات هواوي', 'خدمات محمد']
-          : ['Arabic speech project', 'Huawei certifications', 'Services']
-        ).map((p) => (
-          <button key={p} onClick={() => ask(p)}>
-            {p}
-          </button>
+    <div className="guide">
+      <small>English &amp; Arabic · Portfolio search</small>
+      {!turns.length && <h3>What would you like to know about Mohamed?</h3>}
+      <div className="thread" ref={thread} role="log" aria-label="Conversation">
+        {turns.map(({ input, answer, target, arabic }, i) => (
+          <div key={i} lang={arabic ? 'ar' : 'en'}>
+            <p className="question" dir="auto">
+              {input}
+            </p>
+            <p dir={arabic ? 'rtl' : 'ltr'}>{answer}</p>
+            {target && (
+              <a href={'#' + target} className="back" lang="en">
+                View {target.includes('/') ? 'project' : target} ↗
+              </a>
+            )}
+          </div>
         ))}
       </div>
+      {!turns.length && (
+        <div className="prompts">
+          {['Arabic speech project', 'Huawei certifications', 'Services'].map(
+            (p) => (
+              <button key={p} onClick={() => ask(p)}>
+                {p}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -235,27 +278,35 @@ export default function Guide({ ar }: { ar: boolean }) {
         }}
       >
         <input
-          aria-label={t('Question', 'سؤال')}
-          placeholder={t('Ask about Mohamed…', 'اسأل عن محمد…')}
-          onChange={(e) => {
-            clearTimeout(timer.current)
-            setQuery(e.target.value)
-          }}
+          dir="auto"
+          aria-label="Question"
+          placeholder="Ask in English or Arabic…"
           value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          maxLength={700}
           required
         />
-        <button className="pill" aria-label={t('Ask', 'اسأل')}>
+        <button className="pill" aria-label="Ask">
           <ArrowRight />
         </button>
       </form>
       <div className="links">
         {recognition && (
-          <button onClick={dictate}>
-            {listening ? <Square /> : <Mic />}
-            {listening
-              ? t('Listening…', 'بسمعك…')
-              : t('Use microphone', 'استخدم الميكروفون')}
-          </button>
+          <>
+            <button onClick={dictate}>
+              {listening ? <Square /> : <Mic />}
+              {listening ? 'Listening…' : 'Use mic'}
+            </button>
+            <select
+              aria-label="Microphone language"
+              disabled={listening}
+              value={voiceLang}
+              onChange={(e) => setVoiceLang(e.target.value)}
+            >
+              <option value="en-US">English</option>
+              <option value="ar-EG">Arabic</option>
+            </select>
+          </>
         )}
         {'speechSynthesis' in window && (
           <button
@@ -266,25 +317,14 @@ export default function Guide({ ar }: { ar: boolean }) {
             aria-pressed={spoken}
           >
             <Volume2 />
-            {spoken
-              ? t('Read aloud on', 'القراءة مفعلة')
-              : t('Read aloud off', 'القراءة متوقفة')}
+            Read aloud {spoken ? 'on' : 'off'}
           </button>
         )}
       </div>
-      <div role="status">
-        <p>{result.answer}</p>
-        {result.target && (
-          <a href={'#' + result.target} className="back">
-            {t('Open now', 'افتح الآن')} ↗
-          </a>
-        )}
-      </div>
+      {warning && <p role="status">{warning}</p>}
       <p className="hint">
-        {t(
-          'Searches this portfolio without Gemini. Matching sections open automatically. Voice input, where supported, may send audio to your browser’s speech service.',
-          'البحث داخل الموقع بدون Gemini. يفتح القسم المطابق تلقائيًا. استخدام الميكروفون قد يرسل الصوت لخدمة التعرّف على الكلام الخاصة بالمتصفح.',
-        )}
+        Preview uses keyword search. Voice input may send audio to your
+        browser’s speech service.
       </p>
     </div>
   )

@@ -20,22 +20,29 @@ import {
   experience,
   testimonials,
 } from './portfolio'
-import Guide from './Guide'
+import Guide, { type ChatProps } from './Guide'
+import { paths } from './marks'
 
 function Tags({ items }: { items: string[] }) {
   return (
     <ul className="tags">
       {items.map((a) => (
-        <li key={a}>{a}</li>
+        <li key={a}>
+          {Object.hasOwn(paths, a.toLowerCase()) && (
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d={paths[a.toLowerCase() as keyof typeof paths]} />
+            </svg>
+          )}
+          {a}
+        </li>
       ))}
     </ul>
   )
 }
-function Contact({ service, ar }: { service?: string; ar: boolean }) {
+function Contact({ service }: { service?: string }) {
   const [status, setStatus] = useState('')
   const [length, setLength] = useState(0)
   const busy = status === 'Sending…'
-  const t = (en: string, arabic: string) => (ar ? arabic : en)
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget,
@@ -43,10 +50,7 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
     const key = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY
     if (!key) {
       setStatus(
-        t(
-          'Booking is unavailable in this preview. Please use email or WhatsApp above.',
-          'الحجز غير متاح حاليًا. استخدم البريد أو واتساب.',
-        ),
+        'Booking is unavailable in this preview. Please use email or WhatsApp above.',
       )
       return
     }
@@ -55,10 +59,7 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
       String(data.get('message')).trim().length < 10
     ) {
       setStatus(
-        t(
-          'Enter your name and at least 10 characters of project details.',
-          'اكتب اسمك و١٠ أحرف على الأقل عن المشروع.',
-        ),
+        'Enter your name and at least 10 characters of project details.',
       )
       return
     }
@@ -75,23 +76,13 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
       if (!result.ok || !(await result.json()).success) throw Error()
       form.reset()
       setLength(0)
-      setStatus(
-        t(
-          'Request sent. I’ll follow up by email.',
-          'تم إرسال طلبك. هرد عليك بالإيميل.',
-        ),
-      )
+      setStatus('Request sent. I’ll follow up by email.')
     } catch {
-      setStatus(
-        t(
-          'Could not send. Please retry or email me directly.',
-          'تعذّر الإرسال، جرّب مرة تانية أو ابعت إيميل.',
-        ),
-      )
+      setStatus('Could not send. Please retry or email me directly.')
     }
   }
   return (
-    <div dir={ar ? 'rtl' : 'ltr'}>
+    <div>
       <div className="links">
         <a href={'mailto:' + profile.email}>
           <Mail />
@@ -104,30 +95,25 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
         <a href={profile.github}>GitHub ↗</a>
         <a href={profile.linkedin}>LinkedIn ↗</a>
       </div>
-      <h3>{t('Book a consultation', 'احجز استشارة')}</h3>
-      <p>
-        {t(
-          'Available for new projects and consulting opportunities.',
-          'متاح للمشاريع الجديدة والاستشارات.',
-        )}
-      </p>
+      <h3>{'Book a consultation'}</h3>
+      <p>{'Available for new projects and consulting opportunities.'}</p>
       <form onSubmit={send} className="consult">
         <label>
-          {t('Your name', 'الاسم')}
+          {'Your name'}
           <input name="name" autoComplete="name" required />
         </label>
         <label>
-          {t('Email address', 'البريد الإلكتروني')}
+          {'Email address'}
           <input name="email" type="email" autoComplete="email" required />
         </label>
         <label>
-          {t('Project type', 'نوع المشروع')}
+          {'Project type'}
           <select
             name="project_type"
             required
             defaultValue={services[Number(service)]?.title || ''}
           >
-            <option value="">{t('Select a service', 'اختار الخدمة')}</option>
+            <option value="">{'Select a service'}</option>
             {services.map((s) => (
               <option key={s.title}>{s.title}</option>
             ))}
@@ -135,11 +121,11 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
           </select>
         </label>
         <label>
-          {t('Preferred date (optional)', 'الموعد المفضل (اختياري)')}
+          {'Preferred date (optional)'}
           <input name="preferred_date" type="date" />
         </label>
         <label className="wide">
-          {t('Project details', 'تفاصيل المشروع')} · {length}/500
+          {'Project details'} · {length}/500
           <textarea
             minLength={10}
             maxLength={500}
@@ -150,14 +136,14 @@ function Contact({ service, ar }: { service?: string; ar: boolean }) {
           />
         </label>
         <button className="pill" disabled={busy}>
-          {t('Request consultation', 'اطلب استشارة')} <ArrowUpRight />
+          {'Request consultation'} <ArrowUpRight />
         </button>
         <span role="status">{status}</span>
       </form>
     </div>
   )
 }
-function Work({ slug, ar }: { slug?: string; ar: boolean }) {
+function Work({ slug }: { slug?: string }) {
   const p = projects.find((p) => p.slug === slug)
   if (!p) {
     const icons = [BookOpen, AudioLines, Box]
@@ -200,7 +186,7 @@ function Work({ slug, ar }: { slug?: string; ar: boolean }) {
     <article>
       <a className="back" href="#projects">
         <ArrowLeft />
-        {ar ? 'كل المشاريع' : 'All projects'}
+        {'All projects'}
       </a>
       <div className="feature">
         <img src={p.image} alt="" />
@@ -238,20 +224,20 @@ function Work({ slug, ar }: { slug?: string; ar: boolean }) {
 export default function Content({
   section,
   slug,
-  ar,
+  chat,
 }: {
   section: string
   slug?: string
-  ar: boolean
+  chat: ChatProps
 }) {
   const article = articles.find((a) => a.slug === slug)
   switch (section) {
     case 'assistant':
-      return <Guide ar={ar} />
+      return <Guide {...chat} />
     case 'projects':
-      return <Work slug={slug} ar={ar} />
+      return <Work slug={slug} />
     case 'contact':
-      return <Contact service={slug} ar={ar} />
+      return <Contact service={slug} />
     case 'about':
       return (
         <article>
@@ -368,7 +354,7 @@ export default function Content({
       return article ? (
         <article>
           <a className="back" href="#blog">
-            <ArrowLeft /> {ar ? 'كل المقالات' : 'All articles'}
+            <ArrowLeft /> {'All articles'}
           </a>
           <h3>{article.title}</h3>
           <small>
