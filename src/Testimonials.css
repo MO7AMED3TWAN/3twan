@@ -272,3 +272,23 @@ dialog:has(.rwDeck) {
     display: none;
   }
 }
+
+.day dialog:has(.rwDeck) {
+  background: radial-gradient(ellipse at 48% 32%,#cce8de,transparent 70%), var(--paper);
+}
+.day .rwLeaf {
+  background: linear-gradient(120deg,#f6debd,#f8f0db);
+  border-color:#bd845b85;
+  box-shadow:0 12px 30px #14463910;
+}
+.day .rwLeaf + .rwLeaf {
+  background:linear-gradient(240deg,#bce3d8,#edf6ed);
+  border-color:#438d8077;
+}
+.day .rwFront figure {
+  background:linear-gradient(135deg,#fffef9,#f2faf6);
+  border-color:#438d8060;
+  box-shadow:0 14px 36px #133b341a;
+}
+.day .rwDeck blockquote {color:var(--ink)}
+.day .rwControls>div button:not([aria-current]):after {background:#708c87}

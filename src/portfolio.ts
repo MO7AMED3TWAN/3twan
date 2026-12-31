@@ -174,7 +174,8 @@ export const testimonials = [
     name: 'Hossam Allam Allam',
     role: 'Mentor · Integrated Training Academy',
     date: 'Jun 11, 2025',
-    content: 'It’s a pleasure to recommend Mohamed, a highly skilled and passionate Data Scientist and AI Instructor. I’ve seen firsthand how he bring complex topics like machine learning, deep learning, and data analytics to life in a way…',
+    content:
+      'Mohamed combines deep technical expertise with an engaging teaching style that empowers learners of all levels.',
     photo: '/people/hossam.png',
     handle: 'hossam-allam-allam-a17ba7204',
   },
@@ -182,7 +183,8 @@ export const testimonials = [
     name: 'Mohamed Gomaa',
     role: 'Director of Technology & AI at Sila Vision',
     date: 'Oct 23, 2024',
-    content: 'I had the pleasure of mentoring Mohamed Atwan during his time in the Digital Egypt Pioneers Initiative, where he demonstrated exceptional leadership and technical skills. As a Team Leader in the Data Engineering project,…',
+    content:
+      'Mohamed consistently displayed a deep understanding of data engineering concepts and applied his knowledge with creativity and precision. He communicated complex ideas clearly and supported his team with patience and enthusiasm.',
     photo: '/people/mohamed.png',
     handle: 'devgomaa',
   },
@@ -190,7 +192,8 @@ export const testimonials = [
     name: 'Samar Elbedwehy',
     role: 'Assistant Professor at Damietta University',
     date: 'Oct 16, 2024',
-    content: 'It is my pleasure to highly recommend Mohamed Atwan for any academic or professional opportunity they wish to pursue. As a supervisor , I have had the opportunity to observe his exceptional skills and dedication in the fields…',
+    content:
+      'Mohamed Atwan consistently demonstrated deep technical knowledge, creativity in problem-solving, and an ability to work independently on complex tasks.',
     photo: '/people/samar.png',
     handle: 'samar-elbedwehy-6a8299128',
   },
@@ -198,7 +201,8 @@ export const testimonials = [
     name: 'Ahmed Hisham',
     role: 'Engineering Manager at TJM Labs',
     date: 'Sep 28, 2024',
-    content: 'I had the pleasure of mentoring Mohammed Atwan during my Data Science course, and I can confidently say that he demonstrated exceptional dedication and a strong passion for learning. Throughout the course,…',
+    content:
+      'His ability to analyze complex data, derive meaningful insights, and present his findings clearly was commendable. The results he achieved were a testament to his hard work and determination.',
     photo: '/people/ahmed.png',
     handle: 'ahmed-hisham-maghrabi',
   },

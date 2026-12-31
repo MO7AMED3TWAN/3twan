@@ -21,6 +21,8 @@ import {
   Mail,
   MessageSquareQuote,
   Mic,
+  Sun,
+  Moon,
   NotebookPen,
   UserRound,
   X,
@@ -315,7 +317,23 @@ function App() {
   const greet = useRef(false)
   const [turns, setTurns] = useState<Turn[]>([])
   const [hash, setHash] = useState(location.hash.slice(1))
-  const night = true
+  const [night, setNight] = useState(() => {
+    try {
+      return localStorage.getItem('atwan.theme') !== 'light'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content', night ? '#030e14' : '#fbf8f1',
+    )
+    try {
+      localStorage.setItem('atwan.theme', night ? 'dark' : 'light')
+    } catch {
+      // Switching still works when storage is disabled.
+    }
+  }, [night])
   const [explore, setExplore] = useState(false)
   const [paused, setPaused] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -451,6 +469,17 @@ function App() {
               src={night ? '/3TWAN-Night.svg' : '/3TWAN-Logo.svg'}
               alt="ع TWAN"
             />
+          </a>
+          <button
+            type="button"
+            className="switch"
+            aria-label={night ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => setNight((current) => !current)}
+          >
+            {night ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          </button>
+          <a className="topCta" href="#contact">
+            Contact me <ArrowUpRight aria-hidden="true" />
           </a>
         </header>
         <main>

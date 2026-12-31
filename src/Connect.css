@@ -394,3 +394,10 @@
     padding-inline: 0.35em;
   }
 }
+
+.day .scCard:nth-child(3) { --sc: #494e99; }
+.day .scCard .scArt { color: #82e8da; }
+.day .scCard:nth-child(2) .scArt { color: #ffc181; }
+.day .scCard:nth-child(3) .scArt { color: #a8b7ff; }
+.day .scForm :is(select, input, textarea) { background: var(--tile); }
+.day .scSend { background: var(--jade); }

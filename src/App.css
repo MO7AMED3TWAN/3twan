@@ -164,7 +164,10 @@ footer span,
 .switch {
   width: 3em;
 }
-.switch:hover {
+.switch svg {
+  transition: transform 180ms ease;
+}
+.switch:hover svg {
   transform: rotate(25deg);
 }
 .availability {
@@ -1330,4 +1333,25 @@ footer a {
   .evidence span svg {
     display: none;
   }
+}
+
+.top .switch, .top .topCta {
+  flex: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.top .switch {
+  min-width: 44px;
+}
+.top .topCta {
+  background: color-mix(in srgb, var(--jade) 7%, transparent);
+  color: var(--jade);
+}
+.top .topCta:hover {
+  background: var(--jade);
+  color: var(--lit);
+}
+.day { color-scheme: light; }
+@media (max-width: 360px) {
+  .top .wordmark {width: min(31cqw, 108px)}
 }
