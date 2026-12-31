@@ -394,10 +394,20 @@ function App() {
   }, [])
   useEffect(() => {
     if (!leaving) return
-    // CSS normally completes the exit. Handle disabled or cancelled animations too.
-    const timer = window.setTimeout(finishClose, paused ? 0 : 550)
-    return () => window.clearTimeout(timer)
-  }, [leaving, paused, finishClose])
+    // Wait for the actual last frame, even when a device renders slowly.
+    // With reduced motion there is no animation, so dismissal is immediate.
+    let pending = true
+    const finish = () => {
+      if (pending) finishClose()
+    }
+    const exit = box.current
+      ?.getAnimations?.()
+      .find((a) => 'animationName' in a && a.animationName === 'fold')
+    Promise.resolve(exit?.finished).then(finish, finish)
+    return () => {
+      pending = false
+    }
+  }, [leaving, finishClose])
   useLayoutEffect(() => {
     const dialog = box.current!
     document.title = title
@@ -562,14 +572,6 @@ function App() {
         </footer>
         <dialog
           ref={box}
-          onAnimationEnd={(e) => {
-            if (
-              leaving &&
-              e.animationName === 'fold' &&
-              e.target === e.currentTarget
-            )
-              finishClose()
-          }}
           className={leaving ? 'leaving' : ''}
           aria-labelledby="section-heading"
           onCancel={(e) => {
