@@ -40,14 +40,6 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
     [
-      /supply|chain|توريد|مخزون/,
-      'projects/supply-chain',
-      t(
-        projects[2].description,
-        'مشروع التنبؤ بالطلب وإدارة المخزون كان ضمن أفضل ٨ بمسابقة هواوي.',
-      ),
-    ],
-    [
       /certif|شهاد/,
       'certificates',
       t(
@@ -108,7 +100,7 @@ function lookup(input: string, ar: boolean) {
       'projects',
       t(
         projects.map((p) => p.title).join(' · '),
-        'التعرف على الكلام العربي ومساعد الأحاديث وتوقع الطلب.',
+        'مساعد الأحاديث ونظام التعرّف على الكلام العربي.',
       ),
     ],
     [
@@ -235,7 +227,7 @@ export default function Guide({ turns, setTurns }: ChatProps) {
   }
   return (
     <div className="guide">
-      <small>English &amp; Arabic · Portfolio search</small>
+      <small>English &amp; Arabic</small>
       {!turns.length && <h3>What would you like to know about Mohamed?</h3>}
       <div className="thread" ref={thread} role="log" aria-label="Conversation">
         {turns.map(({ input, answer, arabic }, i) => (

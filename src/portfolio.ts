@@ -140,6 +140,7 @@ export const services = [
 export const projects = [
   {
     slug: 'hadith-ai',
+    summary: 'RAG · LangChain · Qdrant',
     title: 'Hadith Chatbot System',
     category: 'NLP & LLMs',
     description:
@@ -164,42 +165,20 @@ export const projects = [
   },
   {
     slug: 'arabic-asr',
+    summary: 'Egyptian Arabic & MSA · 5th in MTC-AIC2',
     title: 'Arabic Speech Recognition',
     category: 'Deep Learning',
     description:
       'Deep Learning-based Speech-to-Text system for Modern Standard Arabic & Egyptian dialects in real-world noisy environments. Ranked 5th in MTC-AIC2 competition.',
     image: '/project-2.jpg',
-    technologies: ['DeepSpeech 2', 'PyTorch', 'CNN', 'LSTM', 'GRU', 'MFCC'],
+    technologies: ['DeepSpeech 2', 'CNN', 'LSTM', 'GRU', 'MFCC'],
     features: [
       'DeepSpeech 2 architecture with CNNs & RNNs',
       'Noise reduction and signal processing',
       'Support for multiple Arabic dialects',
-      'Real-time transcription capabilities',
+      'Training on augmented audio and spectrogram features',
     ],
     github: 'https://github.com/MO7AMED3TWAN/MTC-AIC2',
-    demo: '/',
-  },
-  {
-    slug: 'supply-chain',
-    title: 'Supply Chain AI Solution',
-    category: 'AI Automation',
-    description:
-      'AI-powered supply chain optimization solution that won Top 8 in Huawei Spark Infinity North Africa 2024. Features demand forecasting and inventory optimization.',
-    image: '/project-3.jpg',
-    technologies: [
-      'Python',
-      'TensorFlow',
-      'Time Series',
-      'Forecasting',
-      'Optimization',
-    ],
-    features: [
-      'Demand forecasting with ML models',
-      'Inventory optimization algorithms',
-      'Real-time analytics dashboard',
-      'Automated reorder point calculation',
-    ],
-    github: 'https://github.com/MO7AMED3TWAN',
     demo: '/',
   },
 ]

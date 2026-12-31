@@ -241,9 +241,8 @@ function Work({ slug }: { slug?: string }) {
   const p = projects.find((item) => item.slug === slug)
   if (!p)
     return (
-      <div className="collection three works">
-        {[1, 0, 2].map((n) => {
-          const item = projects[n]
+      <div className="collection two works">
+        {projects.map((item) => {
           return (
             <a
               className="tile itemLink work"
@@ -256,15 +255,7 @@ function Work({ slug }: { slug?: string }) {
               <div className="itemCopy">
                 <small>{item.category}</small>
                 <h3>{item.title}</h3>
-                <p>
-                  {
-                    [
-                      'RAG · LangChain · Qdrant',
-                      'Egyptian Arabic & MSA · 5th in MTC-AIC2',
-                      'Demand forecasting · Top 8, Huawei Spark Infinity',
-                    ][n]
-                  }
-                </p>
+                <p>{item.summary}</p>
                 <span className="textAction">
                   View project <ArrowUpRight />
                 </span>

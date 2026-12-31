@@ -19,10 +19,8 @@ import {
   Layers,
   Mail,
   MessageSquareQuote,
-  ChevronDown,
-  Moon,
+  Mic,
   NotebookPen,
-  Sun,
   UserRound,
   X,
   Linkedin,
@@ -45,13 +43,13 @@ const panels = {
   skills: ['Skills', Layers, 561, 92],
   projects: ['Projects', FolderKanban, 744, 211],
   services: ['Services', Blocks, 749, 492],
-  testimonials: ['Testimonials', MessageSquareQuote, 565, 619],
-  blog: ['Blog', NotebookPen, 293, 619],
-  contact: ['Contact', Mail, 113, 492],
+  testimonials: ['Testimonials', MessageSquareQuote, 432, 634],
+  blog: ['Blog', NotebookPen, 113, 492],
 } as const
 const secondary = {
+  contact: ['Contact', Mail],
   certificates: ['Huawei certifications', Award],
-  assistant: ['Portfolio search', Bot],
+  assistant: ['Portfolio assistant', Bot],
 } as const
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
@@ -59,54 +57,6 @@ const Content = lazy(loadContent)
 const Sculpture = lazy(() =>
   import('./Orbit').catch(() => ({ default: () => <></> })),
 )
-
-function MoreMenu() {
-  const menu = useRef<HTMLDetailsElement>(null)
-  useEffect(() => {
-    function dismiss(e: Event) {
-      const root = menu.current
-      if (!root?.open) return
-      if (e instanceof KeyboardEvent) {
-        if (e.key !== 'Escape') return
-        e.stopPropagation()
-        root.querySelector('summary')?.focus()
-      } else if (root.contains(e.target as Node)) return
-      root.open = false
-    }
-    document.addEventListener('keydown', dismiss)
-    document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('focusin', dismiss)
-    return () => {
-      document.removeEventListener('keydown', dismiss)
-      document.removeEventListener('pointerdown', dismiss)
-      document.removeEventListener('focusin', dismiss)
-    }
-  }, [])
-  return (
-    <details className="moreMenu" ref={menu}>
-      <summary>
-        More <ChevronDown />
-      </summary>
-      <nav aria-label="More destinations">
-        {Object.entries(secondary).map(([id, [label, Icon]]) => (
-          <a
-            key={id}
-            href={'#' + id}
-            onClick={() => {
-              if (menu.current) {
-                menu.current.open = false
-                menu.current.querySelector('summary')?.focus()
-              }
-            }}
-          >
-            <Icon />
-            {label}
-          </a>
-        ))}
-      </nav>
-    </details>
-  )
-}
 
 function Galaxy({
   night,
@@ -363,9 +313,7 @@ function Galaxy({
 function App() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [hash, setHash] = useState(location.hash.slice(1))
-  const [night, setNight] = useState(
-    localStorage.getItem('3twan.theme') !== 'light',
-  )
+  const night = true
   const [explore, setExplore] = useState(true)
   const [paused, setPaused] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -499,18 +447,6 @@ function App() {
               alt="ع TWAN"
             />
           </a>
-
-          <button
-            className="switch"
-            aria-label={night ? 'Switch to light mode' : 'Switch to dark mode'}
-            onClick={() => {
-              localStorage.setItem('3twan.theme', night ? 'light' : 'dark')
-              setNight(!night)
-            }}
-          >
-            {night ? <Sun /> : <Moon />}
-          </button>
-          <MoreMenu />
         </header>
         <main>
           <div className="intro">
@@ -547,9 +483,10 @@ function App() {
               className="primary"
               onFocus={() => void loadContent().catch(() => {})}
               onPointerEnter={() => void loadContent().catch(() => {})}
-              href="#contact"
+              href="#assistant"
+              aria-keyshortcuts="/"
             >
-              Contact me <ArrowUpRight />
+              <Mic aria-hidden="true" /> Talk to me
             </a>
             <a
               className="cv"

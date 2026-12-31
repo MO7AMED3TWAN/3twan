@@ -1072,11 +1072,6 @@ footer a svg:last-child {
 .top {
   z-index: 6;
 }
-.moreMenu {
-  position: relative;
-}
-.moreMenu summary,
-.moreMenu a,
 .brainHint,
 .evidence,
 .career {
@@ -1084,48 +1079,6 @@ footer a svg:last-child {
   align-items: center;
   gap: 0.7em;
 }
-.moreMenu summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 0 1.2em;
-  min-height: max(44px, 3em);
-  font-weight: bold;
-  border: 1px solid var(--hair);
-  border-radius: 3em;
-}
-.moreMenu summary::-webkit-details-marker {
-  display: none;
-}
-.moreMenu summary:hover,
-.moreMenu[open] summary {
-  color: var(--jade);
-  border-color: var(--jade);
-}
-.moreMenu[open] summary svg {
-  transform: rotate(180deg);
-}
-.moreMenu nav {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.6em);
-  padding: 0.55em;
-  width: max-content;
-  background: var(--paper);
-  border: 1px solid var(--hair);
-  border-radius: 1.3em;
-  box-shadow: 0 20px 60px #0004;
-  animation: rise 0.24s both;
-}
-.moreMenu a {
-  min-height: 44px;
-  padding: 0.68em 0.9em;
-  border-radius: 0.9em;
-  font-weight: 700;
-}
-.moreMenu a:hover {
-  background: var(--tile);
-}
-.moreMenu a svg,
 .evidence svg,
 .brainHint {
   color: var(--jade);
@@ -1319,14 +1272,10 @@ footer a {
     --y: 69%;
   }
   .satellite.testimonials {
-    --x: 66%;
+    --x: 50%;
     --y: 90%;
   }
   .satellite.blog {
-    --x: 29%;
-    --y: 90%;
-  }
-  .satellite.contact {
     --x: 16%;
     --y: 69%;
   }
