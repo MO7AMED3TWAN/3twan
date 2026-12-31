@@ -103,37 +103,22 @@ export const otherWork = [
 
 export const services = [
   {
-    title: 'AI Strategy Consulting',
-    description:
-      'Comprehensive AI roadmap development for your business. From feasibility studies to implementation strategies, I help organizations leverage AI for competitive advantage.',
-    features: [
-      'AI Readiness Assessment',
-      'ROI Analysis',
-      'Technology Stack Recommendation',
-      'Implementation Roadmap',
-    ],
+    id: 'ai-assistants',
+    title: 'AI assistants & RAG',
+    description: 'Help people find answers in your documents. I build assistants that retrieve relevant passages and use them to explain the answer.',
+    prompt: 'Who will use the assistant, and which documents should it search?',
   },
   {
-    title: 'NLP Solutions',
-    description:
-      'Custom Natural Language Processing solutions including chatbots, sentiment analysis, text classification, and document processing systems tailored to your needs.',
-    features: [
-      'Chatbot Development',
-      'Sentiment Analysis',
-      'Text Classification',
-      'Named Entity Recognition',
-    ],
+    id: 'arabic-speech',
+    title: 'Arabic speech recognition',
+    description: 'Turn Egyptian and Modern Standard Arabic recordings into text. I build speech pipelines that account for background noise and dialect differences.',
+    prompt: 'What kind of recordings do you have? Mention the dialect and background noise.',
   },
   {
-    title: 'AI Automation',
-    description:
-      'End-to-end automation solutions using AI agents and LLMs. Streamline workflows, reduce manual tasks, and boost productivity with intelligent automation.',
-    features: [
-      'Workflow Automation',
-      'AI Agents',
-      'Process Optimization',
-      'Intelligent Document Processing',
-    ],
+    id: 'cloud-ai',
+    title: 'Cloud AI architecture',
+    description: 'Test an AI use case before committing to a deployment. I design cloud infrastructure for language models and build proofs of concept.',
+    prompt: 'What workload are you planning, and what should the proof of concept demonstrate?',
   },
 ]
 

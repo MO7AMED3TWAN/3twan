@@ -1,26 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { Services, Contact } from './Connect'
 import {
   ArrowLeft,
   ArrowUpRight,
-  Check,
   Star,
-  Compass,
-  Github,
-  Linkedin,
-  MessagesSquare,
   Quote,
   Sparkle,
-  Workflow,
-  Mail,
-  MessageSquare,
   Award,
 } from 'lucide-react'
-import {
-  profile,
-  articles,
-  services,
-  testimonials,
-} from './portfolio'
+import { profile, articles, testimonials } from './portfolio'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
@@ -28,153 +15,6 @@ import Experience from './Experience'
 import Skills from './Skills'
 import Work from './Work'
 
-function Booking({ service }: { service?: string }) {
-  const [status, setStatus] = useState('')
-  const [length, setLength] = useState(0)
-  const busy = status === 'Sending…'
-  async function send(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = e.currentTarget,
-      data = new FormData(form)
-    const key = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY
-    if (!key) {
-      setStatus(
-        'Booking is unavailable in this preview. Please use email or WhatsApp to get in touch.',
-      )
-      return
-    }
-    if (
-      !String(data.get('name')).trim() ||
-      String(data.get('message')).trim().length < 10
-    ) {
-      setStatus(
-        'Enter your name and at least 10 characters of project details.',
-      )
-      return
-    }
-    data.set('access_key', key)
-    data.set('subject', 'New Consultation Request from 3twan.com')
-    data.set('from_name', String(data.get('name')))
-    if (!data.get('preferred_date')) data.set('preferred_date', 'Not specified')
-    setStatus('Sending…')
-    try {
-      const result = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        body: data,
-      })
-      if (!result.ok || !(await result.json()).success) throw Error()
-      form.reset()
-      setLength(0)
-      setStatus('Request sent. I’ll follow up by email.')
-    } catch {
-      setStatus('Could not send. Please retry or email me directly.')
-    }
-  }
-
-  return (
-    <div className="tile booking">
-      <h3>Book a consultation</h3>
-      <form onSubmit={send} className="consult">
-        <label>
-          {'Your name'}
-          <input name="name" autoComplete="name" required />
-        </label>
-        <label>
-          {'Email address'}
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label>
-          {'Project type'}
-          <select
-            name="project_type"
-            required
-            defaultValue={services[Number(service)]?.title || ''}
-          >
-            <option value="">{'Select a service'}</option>
-            {services.map((s) => (
-              <option key={s.title}>{s.title}</option>
-            ))}
-            <option>Other</option>
-          </select>
-        </label>
-        <label>
-          {'Preferred date (optional)'}
-          <input name="preferred_date" type="date" />
-        </label>
-        <label className="wide">
-          {'Project details'} · {length}/500
-          <textarea
-            minLength={10}
-            maxLength={500}
-            required
-            name="message"
-            rows={4}
-            onChange={(e) => setLength(e.target.value.length)}
-          />
-        </label>
-        <button className="pill wide" disabled={busy}>
-          {'Request consultation'} <ArrowUpRight />
-        </button>
-        <span className="wide" role="status">
-          {status}
-        </span>
-      </form>
-    </div>
-  )
-}
-function Contact({ service }: { service?: string }) {
-  return (
-    <div className="split contactPage">
-      <aside className="contactIntro">
-        <small>Contact Mohamed</small>
-        <h3 className="headline">
-          Let’s build <em>together.</em>
-        </h3>
-        <p>
-          For hiring or collaboration, email me directly. For a consultation,
-          share your project details.
-        </p>
-        <div className="direct">
-          <a href={'mailto:' + profile.email}>
-            <Mail />
-            {profile.email}
-            <ArrowUpRight />
-          </a>
-          <a href={profile.whatsapp}>
-            <MessageSquare />
-            <bdi dir="ltr">{profile.phone}</bdi>
-            <ArrowUpRight />
-          </a>
-          <a href={profile.github}>
-            <Github />
-            GitHub
-            <ArrowUpRight />
-          </a>
-          <a href={profile.linkedin}>
-            <Linkedin />
-            LinkedIn
-            <ArrowUpRight />
-          </a>
-        </div>
-      </aside>
-      <Booking service={service} />{' '}
-    </div>
-  )
-}
-function Features({ items }: { items: string[] }) {
-  return (
-    <ul className="features">
-      {items.map((f) => (
-        <li key={f}>
-          <Check />
-          {f}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-// Draw ornaments for service and article covers at any resolution.
 function LineArt({ variant }: { variant: number }) {
   return (
     <svg className="lineArt" viewBox="0 0 400 180" aria-hidden="true">
@@ -231,25 +71,6 @@ export default function Content({
   chat: ChatProps
 }) {
   const article = articles.find((a) => a.slug === slug)
-  const serviceIcons = [Compass, MessagesSquare, Workflow]
-  const [selected, setSelected] = useState<number | null>(null)
-  const booking = useRef<HTMLDivElement>(null)
-  function startConsultation(index: number) {
-    setSelected(index)
-    requestAnimationFrame(() => {
-      const form = booking.current
-      if (!form) return
-      const select = form.querySelector('select')
-      if (select) select.value = services[index].title
-      form.querySelector('input')?.focus({ preventScroll: true })
-      form.scrollIntoView({
-        block: 'start',
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
-      })
-    })
-  }
   switch (section) {
     case 'assistant':
       return <Guide {...chat} />
@@ -295,37 +116,7 @@ export default function Content({
     case 'experience':
       return <Experience />
     case 'services':
-      return (
-        <>
-          <div className="collection three servicesGrid">
-            {services.map((s, i) => {
-              const Icon = serviceIcons[i]
-              return (
-                <div className="tile entry" key={s.title}>
-                  <div className="serviceArt">
-                    <LineArt variant={i} />
-                    <Icon />
-                  </div>
-                  <h3>{s.title}</h3>
-                  <p>{s.description}</p>
-                  <Features items={s.features} />
-                  <button
-                    className="back textAction"
-                    onClick={() => startConsultation(i)}
-                  >
-                    Get started <ArrowUpRight />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-          {selected !== null && (
-            <div className="serviceBooking" ref={booking}>
-              <Booking service={String(selected)} />
-            </div>
-          )}
-        </>
-      )
+      return <Services />
     case 'testimonials':
       return (
         <div className="collection two quotes">

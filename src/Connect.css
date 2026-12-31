@@ -1,0 +1,396 @@
+.scDeck,
+.scContact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 1.55vw, 32px);
+}
+.scCard {
+  --sc: var(--jade);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--sc) 10%, var(--paper)),
+    var(--paper) 93%
+  );
+  border: 1px solid color-mix(in srgb, var(--sc) 26%, transparent);
+  border-radius: 1.35em;
+  transition: border-color 0.26s;
+}
+.scCard:nth-child(2) {
+  --sc: var(--accent);
+}
+.scCard:nth-child(3) {
+  --sc: #a8b7ff;
+}
+.scArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30dvh;
+  min-height: 145px;
+  color: var(--sc);
+  background:
+    radial-gradient(
+      ellipse at 50% 56%,
+      color-mix(in srgb, var(--sc) 20%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(#c0e8ff19 0.75px, transparent 1px) center/19px 19px,
+    #06141e;
+  border-bottom: 1px solid var(--line);
+}
+.scGlow {
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.scText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: clamp(18px, 1.8vw, 36px);
+}
+.scText h3 {
+  font-size: clamp(23px, 1.85vw, 38px);
+  text-wrap: initial;
+}
+.scText p {
+  margin: 0.8em 0 1.5em;
+  font-size: 0.95em;
+  line-height: 1.55;
+}
+.scLink,
+.scSocial,
+.scAddress,
+.scByline,
+.scDirect a,
+.scForm h4,
+.scSend {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+}
+.scLink {
+  margin-top: auto;
+  padding-top: 1.05em;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  color: var(--sc);
+  font-weight: bold;
+}
+.scLink svg {
+  width: 2.25em;
+  height: 2.25em;
+  padding: 0.5em;
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
+  border-radius: 50%;
+}
+.scCard:is(:hover, :focus-visible) {
+  border-color: var(--sc);
+}
+.scCard:is(:hover, :focus-visible) .scLink svg {
+  color: var(--paper);
+  background: var(--sc);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scSheet {
+    animation: scRead 4.4s ease-in-out infinite alternate;
+  }
+  .scSpin {
+    transform-origin: 200px 110px;
+    animation: scOrbit 32s linear infinite;
+  }
+  .scBar {
+    transform-origin: 0 110px;
+    animation: scPulse 0.85s ease-in-out infinite alternate;
+  }
+  .scWire {
+    animation: scStream 2s linear infinite;
+  }
+  .scLayer {
+    animation: scLift 3s ease-in-out infinite alternate;
+  }
+  .scArt > g,
+  .scLink svg,
+  .scSend svg {
+    transition: transform 0.35s ease;
+  }
+  .scCard:is(:hover, :focus-visible) .scLink svg,
+  .scSend:hover svg {
+    transform: translateX(3px);
+  }
+}
+@keyframes scRead {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@keyframes scOrbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes scPulse {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1.3);
+  }
+}
+@keyframes scStream {
+  to {
+    stroke-dashoffset: 36;
+  }
+}
+@keyframes scLift {
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+.scContact {
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: clamp(32px, 5vw, 110px);
+  align-items: center;
+}
+.scDirect {
+  max-width: 31em;
+}
+.scByline {
+  gap: 1em;
+}
+.scByline img {
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  width: 4em;
+  height: 4em;
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 5px var(--hair);
+}
+.scByline strong {
+  font-size: 1.12em;
+}
+.scByline span {
+  display: block;
+  font-size: 0.85em;
+  color: var(--jade);
+}
+.scDirect h3 {
+  margin: 0.66em 0 0.36em;
+  font-size: clamp(40px, 4.25vw, 82px);
+  line-height: 1.03;
+  text-wrap: initial;
+}
+.scDirect h3 em {
+  display: block;
+  color: var(--accent);
+  font-family: Fraunces, serif;
+  font-weight: 400;
+}
+.scDirect p {
+  margin-bottom: 1.5em;
+  max-width: 40ch;
+}
+.scAddress {
+  border-top: 1px solid var(--line);
+  padding: 0.78em 0;
+  justify-content: space-between;
+}
+.scDirect a {
+  font-weight: 700;
+  min-height: 40px;
+  font-size: 0.94em;
+  min-width: 0;
+}
+.scAddress a {
+  flex: 1;
+}
+.scDirect a svg:first-child {
+  color: var(--jade);
+}
+.scDirect a svg:last-child:not(:first-child) {
+  margin-left: auto;
+  width: 1em;
+  color: var(--soft);
+}
+.scDirect button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--jade);
+  flex: none;
+}
+.scDirect button:hover {
+  background: var(--jade);
+  color: var(--lit);
+}
+.scDirect a:hover {
+  color: var(--jade);
+}
+.scContact [role='status'] {
+  font-size: 0.87em;
+  color: var(--jade);
+}
+.scSocial {
+  border-top: 1px solid var(--line);
+  padding-top: 0.85em;
+  gap: 1.6em;
+}
+.scSocial a {
+  font-size: 0.86em;
+  color: var(--soft);
+}
+.scForm {
+  container-type: inline-size;
+  padding: clamp(20px, 2.4vw, 48px);
+  background: linear-gradient(145deg, var(--wash), transparent);
+  border: 1px solid var(--hair);
+  border-radius: 1.4em;
+}
+.scForm h4 {
+  font-size: 1.5em;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  justify-content: space-between;
+}
+.scForm h4 svg {
+  color: var(--jade);
+  width: 0.92em;
+}
+.scForm fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15em;
+  margin: 1.25em 0;
+}
+.scForm label {
+  font-size: 0.9em;
+  font-weight: 700;
+  min-width: 0;
+}
+.scForm label span {
+  font-weight: 400;
+  color: var(--soft);
+  font-size: 0.94em;
+}
+.scForm :is(select, input, textarea) {
+  background: #06161de6;
+  font-size: max(16px, 1em);
+  margin-top: 0.45em;
+}
+.scForm :is(select, input) {
+  height: 3.25em;
+  text-overflow: ellipsis;
+}
+.scMessage {
+  grid-column: 1/-1;
+}
+.scMessage span {
+  float: right;
+}
+.scSend {
+  background: linear-gradient(115deg, #abf5e7, var(--jade));
+  color: var(--lit);
+  font-weight: bold;
+  padding: 0.85em 1.4em;
+  border-radius: 2em;
+  justify-content: center;
+  width: 100%;
+}
+.scForm [role='status']:not(:empty) {
+  margin-top: 1em;
+}
+@media (min-width: 1001px) and (max-width: 1340px) {
+  .scText h3 {
+    min-height: 2lh;
+  }
+  .scForm fieldset {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+@media (max-width: 1000px) {
+  .scDeck,
+  .scContact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scCard {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .scArt {
+    height: 100%;
+    max-height: none;
+    border: 0;
+  }
+  .scText p {
+    margin: 0.5em 0 1em;
+  }
+  .scLink {
+    padding-top: 0.6em;
+  }
+  .scDirect {
+    max-width: none;
+  }
+  .scDirect h3 em {
+    display: inline;
+  }
+  .scContact {
+    gap: 1.3em;
+  }
+}
+@media (max-width: 640px) {
+  .scCard {
+    display: flex;
+  }
+  .scArt {
+    height: auto;
+    min-height: 0;
+    max-height: 175px;
+  }
+  .scForm fieldset {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8em;
+  }
+  .scDirect h3 {
+    font-size: clamp(32px, 9vw, 42px);
+  }
+  .scForm {
+    padding: 1em;
+  }
+  .scDirect a {
+    font-size: clamp(13px, 3.8vw, 16px);
+    gap: 0.5em;
+  }
+  .scAddress {
+    gap: 0.25em;
+    padding: 0.44em 0;
+  }
+  .scByline img {
+    width: 3.3em;
+    height: 3.3em;
+  }
+  .scByline span {
+    font-size: 13px;
+  }
+  .scSocial {
+    gap: 1.1em;
+  }
+}
+@container (max-width: 475px) {
+  .scForm label:has(select),
+  .scForm label:has(input[type='date']) {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 260px) {
+  .scForm select {
+    padding-inline: 0.35em;
+  }
+}

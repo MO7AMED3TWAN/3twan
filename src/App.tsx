@@ -48,7 +48,7 @@ const panels = {
   blog: ['Blog', NotebookPen, 113, 492],
 } as const
 const secondary = {
-  contact: ['Contact', Mail],
+  contact: ['Contact me', Mail],
   certificates: ['Huawei certifications', Award],
   assistant: ['Talk to me', AudioLines],
 } as const
@@ -336,8 +336,11 @@ function App() {
   useEffect(() => {
     const update = () => {
       const route = location.hash.slice(1)
-      // A section stays independent. Only its own detail routes can change in place.
-      if (box.current?.open && route.split('/')[0] !== name) {
+      // Allow the service inquiry and browser Back without exposing general panel navigation.
+      const next = route.split('/')[0]
+      const inquiry = (name === 'services' && next === 'contact') ||
+        (name === 'contact' && next === 'services')
+      if (box.current?.open && next !== name && !inquiry) {
         if (route)
           history.replaceState(null, '', location.pathname + location.search)
         setLeaving(true)
