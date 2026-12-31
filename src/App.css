@@ -1111,7 +1111,7 @@ footer a svg:last-child {
   white-space: nowrap;
 }
 .career > svg {
-  color: var(--accent);
+  color: #c7000b;
   width: 2.55em;
   height: 2.55em;
 }
