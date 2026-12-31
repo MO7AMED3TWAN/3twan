@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import {
   profile,
-  projects,
   articles,
   services,
   testimonials,
@@ -27,23 +26,8 @@ import { paths } from './marks'
 import About from './About'
 import Experience from './Experience'
 import Skills from './Skills'
+import Work from './Work'
 
-function Tags({ items }: { items: string[] }) {
-  return (
-    <ul className="tags">
-      {items.map((a) => (
-        <li key={a}>
-          {Object.hasOwn(paths, a.toLowerCase()) && (
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d={paths[a.toLowerCase() as keyof typeof paths]} />
-            </svg>
-          )}
-          {a}
-        </li>
-      ))}
-    </ul>
-  )
-}
 function Booking({ service }: { service?: string }) {
   const [status, setStatus] = useState('')
   const [length, setLength] = useState(0)
@@ -235,74 +219,6 @@ function LineArt({ variant }: { variant: number }) {
         )
       })}
     </svg>
-  )
-}
-function Work({ slug }: { slug?: string }) {
-  const p = projects.find((item) => item.slug === slug)
-  if (!p)
-    return (
-      <div className="collection two works">
-        {projects.map((item) => {
-          return (
-            <a
-              className="tile itemLink work"
-              key={item.slug}
-              href={'#projects/' + item.slug}
-            >
-              <div className="cover">
-                <img src={item.image} alt="" />
-              </div>
-              <div className="itemCopy">
-                <small>{item.category}</small>
-                <h3>{item.title}</h3>
-                <p>{item.summary}</p>
-                <span className="textAction">
-                  View project <ArrowUpRight />
-                </span>
-              </div>
-            </a>
-          )
-        })}
-      </div>
-    )
-  return (
-    <article className="detailPage">
-      <a className="back" href="#projects">
-        <ArrowLeft />
-        All projects
-      </a>
-      <div className="split detailSplit">
-        <div className="projectCover">
-          <img src={p.image} alt="" />
-          <Tags items={p.technologies} />
-        </div>
-        <div className="sectionCopy">
-          <small>{p.category}</small>
-          <h3 className="headline">{p.title}</h3>
-          <p>{p.description}</p>
-          <Features items={p.features} />
-          <div className="links">
-            <a
-              className="pill"
-              href={p.github}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Github />
-              {p.github === profile.github ? 'GitHub profile' : 'View code'}
-              <ArrowUpRight />
-            </a>
-            {p.demo !== '/' ? (
-              <a href={p.demo}>
-                Live demo <ArrowUpRight />
-              </a>
-            ) : (
-              <span>Live demo coming soon</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </article>
   )
 }
 export default function Content({
