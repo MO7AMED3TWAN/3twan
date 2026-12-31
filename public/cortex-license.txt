@@ -1,0 +1,6 @@
+cortex.bin · Geometry adapted from Anatomical Human Brain, Mint
+https://mint.gg/free-3d-models/anatomical-human-brain
+CC0 1.0 Universal · https://creativecommons.org/publicdomain/zero/1.0/
+
+The mesh was reoriented, welded, and quantized with per-vertex curvature.
+Textures, materials, lighting, particles, and motion are not part of the source model.

@@ -106,7 +106,7 @@ footer {
 }
 .wordmark {
   margin-right: auto;
-  width: 12.3cqw;
+  width: 13.15cqw;
 }
 .wordmark img {
   width: 100%;
@@ -130,10 +130,8 @@ footer span,
 .bars,
 .cert,
 .features li,
-.immersive,
-.portal span,
-.rotator,
-.rotator button {
+.gesture,
+.gesture button {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
@@ -141,9 +139,6 @@ footer span,
 .topCta,
 .switch,
 .pill,
-.immersive,
-.portal span,
-.rotator,
 .cv {
   border-radius: 100px;
   border: 1px solid var(--hair);
@@ -162,8 +157,7 @@ footer span,
 .topCta:hover,
 .cv:hover,
 .switch:hover,
-.immersive:hover,
-.rotator button:hover {
+.motion:hover {
   background: #75dccc20;
   color: var(--jade);
   border-color: var(--jade);
@@ -396,11 +390,7 @@ footer a svg:last-child {
   height: 80%;
 }
 .visual {
-  transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0);
-  transition:
-    transform 1.15s cubic-bezier(0.15, 0.83, 0.3, 1),
-    opacity 0.5s;
-  animation: focus 0.98s ease-out;
+  user-select: none;
 }
 .night .visual {
   mix-blend-mode: screen;
@@ -437,8 +427,7 @@ footer a svg:last-child {
   align-items: center;
   gap: 0.45em;
 }
-.toolSky,
-.comets {
+.toolSky {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -471,8 +460,8 @@ footer a svg:last-child {
   animation-delay: -3s;
 }
 .toolSky svg:nth-child(4) {
-  left: 14%;
-  top: 84%;
+  left: 11%;
+  top: 82%;
   animation-delay: -4s;
 }
 .toolSky svg:nth-child(5) {
@@ -481,8 +470,8 @@ footer a svg:last-child {
   animation-delay: -5s;
 }
 .toolSky svg:nth-child(6) {
-  left: 53%;
-  top: 95%;
+  left: 78%;
+  top: 91%;
   animation-delay: -6s;
 }
 .toolSky svg:nth-child(even) {
@@ -497,48 +486,6 @@ footer a svg:last-child {
     translate: 0.5em -0.48em;
     rotate: 7deg;
   }
-}
-.comets {
-  inset: 0;
-  fill: none;
-  stroke: #fff8cf;
-  stroke-width: 3;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px #ffcb82);
-  mix-blend-mode: screen;
-}
-.comets path {
-  stroke-dasharray: 1.3 98.7;
-  animation: trace 5s ease-in-out infinite;
-}
-.comets path + path {
-  stroke-dasharray: 0.25 99.75;
-  stroke-width: 5;
-  animation-delay: -0.1s;
-}
-.night .nucleus,
-.night .flare {
-  position: absolute;
-  left: 51%;
-  top: 44%;
-  translate: -50% -50%;
-  width: 33%;
-  aspect-ratio: 1;
-  background: radial-gradient(
-    closest-side,
-    #fff5c3d6,
-    #fb962c54 18%,
-    #fc9e3f17 49%,
-    transparent 100%
-  );
-  animation: pulse 3.3s ease-in-out infinite alternate;
-}
-.night .flare {
-  width: 57%;
-  height: 1.35%;
-  rotate: -11deg;
-  opacity: 0.66;
-  animation-delay: -2.2s;
 }
 .tracks {
   fill: none;
@@ -607,7 +554,6 @@ footer a svg:last-child {
     inset 0 1px 1px #fff1,
     0 5px 18px #01171c0f;
   backdrop-filter: blur(16px);
-  animation: rise 0.6s backwards;
 }
 .satellite svg {
   color: var(--jade);
@@ -631,88 +577,7 @@ footer a svg:last-child {
     inset 0 0 12px #f7bd630f;
   background: linear-gradient(120deg, #412b1de8, #21190ee8);
 }
-.portal {
-  position: absolute;
-  inset: 21% 22%;
-  border-radius: 50%;
-  cursor: zoom-in;
-}
-.portal span,
-.building {
-  position: absolute;
-  left: 50%;
-  top: 68%;
-  translate: -50% -50%;
-  font-weight: 700;
-  color: var(--jade);
-  background: var(--paper);
-  font-size: clamp(13px, 1.08cqw, 24px);
-  padding: 0.52em 1.25em;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translateY(12px);
-  transition: all 0.28s;
-}
-.portal:is(:hover, :focus-visible) span,
-.building {
-  opacity: 1;
-  transform: none;
-}
-.building {
-  top: 50%;
-  border-radius: 40px;
-}
-.immersive {
-  position: absolute;
-  bottom: 12%;
-  left: 77%;
-  font-size: clamp(13px, 1.02cqw, 22px);
-  padding: 0.66em 1.25em;
-  gap: 0.7em;
-}
-.immersive svg {
-  color: var(--jade);
-}
-.explore .visual,
-.explore .tracks g:not(.orbitDot) {
-  opacity: 0;
-}
-.sculpture {
-  cursor: grab;
-  animation: focus 0.78s ease-out;
-  border-radius: 50%;
-  overflow: hidden;
-}
-.sculpture:active {
-  cursor: grabbing;
-}
-.sculpture canvas {
-  touch-action: none;
-}
-.rotator {
-  position: absolute;
-  left: 50%;
-  top: 75%;
-  translate: -50% -50%;
-  background: var(--glass);
-  padding: 0.32em;
-  backdrop-filter: blur(10px);
-  font-size: clamp(14px, 1.07cqw, 21px);
-  white-space: nowrap;
-  gap: 0.3em;
-}
-.rotator span {
-  margin: 0 1em 0 0.45em;
-}
-.rotator button {
-  width: 2.45em;
-  height: 2.45em;
-  border-radius: 50%;
-  color: var(--jade);
-}
-.reading
-  .stage
-  :is(.signature, .bars b, .progress, .orbitDot, .toolSky svg, .comets path) {
+.reading .stage :is(.signature, .bars b, .progress, .orbitDot, .toolSky svg) {
   animation-play-state: paused;
 }
 @keyframes around {
@@ -1196,8 +1061,7 @@ select {
   .intro,
   .actions,
   .galaxy,
-  .career,
-  .immersive {
+  .career {
     position: relative;
     inset: auto;
   }
@@ -1259,7 +1123,7 @@ select {
     width: min(100%, 625px);
     aspect-ratio: 860/720;
     height: auto;
-    margin-block: 1.65em 0.17em;
+    margin-block: 1em 2.3em;
   }
   .satellite {
     font-size: clamp(11px, 3cqw, 17px);
@@ -1268,35 +1132,35 @@ select {
     gap: 0.47em;
   }
   .satellite.about {
-    left: 15% !important;
-    top: 31% !important;
+    --x: 15%;
+    --y: 31%;
   }
   .satellite.experience {
-    left: 25% !important;
-    top: 9% !important;
+    --x: 25%;
+    --y: 9%;
   }
   .satellite.services {
-    left: 81% !important;
-    top: 23% !important;
+    --x: 81%;
+    --y: 23%;
   }
   .satellite.skills {
-    left: 58% !important;
-    top: 7% !important;
+    --x: 58%;
+    --y: 7%;
   }
   .satellite.projects {
-    left: 84% !important;
+    --x: 84%;
   }
   .satellite.blog {
-    left: 81% !important;
-    top: 75% !important;
+    --x: 81%;
+    --y: 75%;
   }
   .satellite.testimonials {
-    left: 44% !important;
-    top: 90% !important;
+    --x: 40%;
+    --y: 83%;
   }
   .satellite.contact {
-    left: 16% !important;
-    top: 68% !important;
+    --x: 16%;
+    --y: 68%;
   }
   .tracks path,
   .tracks g:not(.orbitDot) {
@@ -1307,37 +1171,13 @@ select {
     left: -0.5%;
     top: 10%;
   }
-  .immersive {
-    order: 1;
-    font-size: clamp(13px, 3.15cqw, 17px);
-    border-color: transparent;
-    padding: 0.65em 1.15em;
-    color: var(--soft);
-  }
   .career {
     order: 3;
   }
   .actions {
     order: 2;
   }
-  .explore .immersive {
-    color: var(--jade);
-    border-color: var(--jade);
-  }
   .galaxy .toolSky {
-    display: none;
-  }
-  .comets {
-    width: 118.82%;
-    height: 118.82%;
-    left: -9.41%;
-    top: -9.6%;
-  }
-  .rotator {
-    top: 72%;
-    font-size: 14px;
-  }
-  .rotator span {
     display: none;
   }
   .actions {
@@ -1482,8 +1322,254 @@ select {
   .visual {
     transform: none;
   }
-  .orbitDot,
-  .comets {
+  .orbitDot {
     display: none;
+  }
+}
+/* One control surface for the sculpture and the expanding section map. */
+.galaxy {
+  isolation: isolate;
+  animation: focus 0.65s ease-out;
+}
+.galaxy:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side at 50% 46%,
+    #19948f2c,
+    transparent 97%
+  );
+  transition:
+    scale 0.7s ease,
+    opacity 0.45s;
+}
+.galaxy:has(.portal:hover):before {
+  scale: 1.16;
+  opacity: 0.85;
+}
+.sculpture {
+  pointer-events: none;
+  opacity: 0;
+}
+.rendered .sculpture {
+  opacity: 1;
+}
+.rendered .visual {
+  opacity: 0;
+}
+.visual,
+.sculpture {
+  transform-origin: 50% 48%;
+  scale: 1.045;
+  translate: 0 -4%;
+  transition:
+    opacity 0.5s,
+    scale 0.74s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.74s;
+}
+.explore :is(.visual, .sculpture) {
+  scale: 0.86;
+  translate: 0 -1%;
+}
+.tracks {
+  scale: 0.1;
+  opacity: 0;
+  transition:
+    scale 0.5s cubic-bezier(0.66, 0, 0.65, 0.25),
+    opacity 0.4s;
+}
+.explore .tracks {
+  scale: 1;
+  opacity: 1;
+  transition:
+    scale 0.72s cubic-bezier(0.18, 0.74, 0.19, 1) 0.02s,
+    opacity 0.45s 0.14s;
+}
+.portal {
+  display: block;
+  position: absolute;
+  inset: 7% 13% 14%;
+  border-radius: 49%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.portal:active,
+.turning .portal {
+  cursor: grabbing;
+}
+.galaxy:not(.rendered) .portal {
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.portal:focus-visible {
+  outline-offset: 0;
+}
+.explore .portal {
+  inset: 18% 20% 20%;
+}
+.satellite {
+  --flight: 0.42s cubic-bezier(0.63, 0.05, 0.79, 0.43);
+  --delay: calc((7 - var(--order)) * 12ms);
+  left: 50%;
+  top: 46%;
+  opacity: 0;
+  scale: 0.12;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    left var(--flight) var(--delay),
+    top var(--flight) var(--delay),
+    scale var(--flight) var(--delay),
+    opacity 0.25s calc(0.11s + var(--delay)),
+    visibility 0s 0.52s,
+    transform 0.28s,
+    color 0.24s,
+    border-color 0.24s,
+    box-shadow 0.3s;
+}
+.explore .satellite {
+  --flight: 0.61s cubic-bezier(0.19, 0.89, 0.26, 1.08);
+  --delay: calc(var(--order) * 32ms);
+  left: var(--x, var(--home-x));
+  top: var(--y, var(--home-y));
+  opacity: 1;
+  scale: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: enableLink 0.22s var(--delay) backwards;
+  transition:
+    left var(--flight) var(--delay),
+    top var(--flight) var(--delay),
+    scale var(--flight) var(--delay),
+    opacity 0.23s var(--delay),
+    visibility 0s,
+    transform 0.28s,
+    color 0.24s,
+    border-color 0.24s,
+    box-shadow 0.3s;
+}
+/* A rapid second click on the core must never follow a link in transit. */
+@keyframes enableLink {
+  0%,
+  100% {
+    pointer-events: none;
+  }
+}
+.gesture {
+  position: absolute;
+  bottom: 2.3%;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  gap: 1em;
+  font-size: clamp(13px, 1.05cqw, 20px);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.gesture > span {
+  display: flex;
+  align-items: center;
+  color: var(--soft);
+  gap: 1em;
+}
+.gesture > span:before {
+  content: '';
+  height: 1.12em;
+  width: 1px;
+  background: var(--hair);
+}
+.gesture button {
+  height: 2.82em;
+  border-radius: 4em;
+  justify-content: center;
+  transition:
+    box-shadow 0.3s,
+    background 0.3s,
+    color 0.3s;
+}
+.mapSwitch {
+  padding: 0 1.28em;
+  font-weight: 700;
+  color: var(--jade);
+  border: 1px solid var(--hair);
+  background: var(--glass);
+  gap: 0.72em;
+}
+.mapSwitch:hover,
+.galaxy:has(.portal:hover) .mapSwitch {
+  box-shadow: 0 0 32px #1dd2bd29;
+  border-color: var(--jade);
+}
+.mapSwitch svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.motion {
+  width: 2.82em;
+  border: 1px solid var(--hair);
+  color: var(--soft);
+}
+.motion svg {
+  width: 1.05em;
+  height: 1.05em;
+  fill: currentColor;
+}
+.universe.still
+  :is(.toolSky svg, .orbitDot, .progress, .signature, .bars b, .orb, .orb svg) {
+  animation-play-state: paused;
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
+  .gesture {
+    bottom: -2em;
+    font-size: clamp(12px, 3.2cqw, 17px);
+  }
+  .gesture button {
+    height: 3.2em;
+  }
+  .motion {
+    width: 3.2em;
+  }
+  .galaxy .sculpture {
+    scale: 1.1;
+    translate: 0 -1%;
+  }
+  .explore .galaxy .sculpture {
+    scale: 0.88;
+  }
+  .portal {
+    inset: 9% 9% 12%;
+    touch-action: pan-y;
+  }
+  .explore .portal {
+    inset: 20%;
+  }
+  .mapSwitch {
+    padding-inline: 1em;
+  }
+  .gesture,
+  .gesture > span {
+    gap: 0.7em;
+  }
+  .gesture {
+    z-index: 1;
+  }
+}
+
+@media (max-width: 355px) {
+  .gesture {
+    font-size: 11.5px;
+  }
+  .mapSwitch {
+    padding-inline: 0.8em;
   }
 }

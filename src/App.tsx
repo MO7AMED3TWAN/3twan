@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   ArrowUpRight,
   Award,
@@ -18,14 +25,11 @@ import {
   X,
   Linkedin,
   FileText,
-  Orbit as OrbitIcon,
-  Rotate3D,
+  MousePointerClick,
+  Shrink,
   Sparkle,
-  Undo2,
   Pause,
   Play,
-  ArrowLeft,
-  ArrowRight,
 } from 'lucide-react'
 import { paths } from './marks'
 import { profile } from './portfolio'
@@ -40,22 +44,18 @@ const panels = {
   skills: ['Skills', Layers, 566, 88],
   services: ['Services', Blocks, 746, 204],
   projects: ['Projects', FolderKanban, 765, 422],
-  blog: ['Blog', NotebookPen, 668, 582],
-  testimonials: ['Testimonials', MessageSquareQuote, 321, 633],
+  blog: ['Blog', NotebookPen, 654, 568],
+  testimonials: ['Testimonials', MessageSquareQuote, 284, 603],
   contact: ['Contact', Mail, 101, 486],
 } as const
 const pages = {
   ...panels,
-  assistant: ['3TWAN assistant'],
+  assistant: ['Atwan assistant'],
   certificates: ['Huawei certifications'],
 } as const
 const Content = lazy(() => import('./Content'))
 const Sculpture = lazy(() =>
-  import('./Orbit').catch(() => ({
-    default: () => (
-      <p role="alert">Could not load 3D. Return to the portfolio and retry.</p>
-    ),
-  })),
+  import('./Orbit').catch(() => ({ default: () => <></> })),
 )
 
 function CairoTime() {
@@ -85,37 +85,66 @@ function Galaxy({
   explore,
   onExplore,
   covered,
+  paused,
+  onMotion,
 }: {
   night: boolean
   explore: boolean
   onExplore: () => void
   covered: boolean
+  paused: boolean
+  onMotion: () => void
 }) {
   const [active, setActive] = useState('')
-  const [turn, setTurn] = useState(0)
-  const [auto, setAuto] = useState(
-    !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
+  const [ready, setReady] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const pose = useRef({ pitch: 0, yaw: 0, x: 0, y: 0 })
+  const grab = useRef({ id: -1, x: 0, y: 0, yaw: 0, pitch: 0, moved: false })
+  const controller = useRef<HTMLButtonElement>(null)
+  const target = active ? panels[active as keyof typeof panels] : null
+
+  const label = explore ? 'Hide sections' : 'Explore portfolio'
+  function toggle() {
+    setActive('')
+    onExplore()
+  }
+  function keyboard(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const step = Math.PI / 9
+    if (e.key === 'ArrowRight') pose.current.yaw += step
+    else if (e.key === 'ArrowLeft') pose.current.yaw -= step
+    else if (e.key === 'ArrowUp')
+      pose.current.pitch = Math.max(-1.1, pose.current.pitch - step)
+    else if (e.key === 'ArrowDown')
+      pose.current.pitch = Math.min(1.1, pose.current.pitch + step)
+    else if (e.key === 'Home') pose.current.pitch = pose.current.yaw = 0
+    else return
+    e.preventDefault()
+  }
+  useEffect(() => {
+    if (!explore) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !covered)
+        controller.current?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [explore, covered])
   return (
     <nav
-      className="galaxy"
+      className={[
+        'galaxy',
+        ready ? 'rendered' : '',
+        dragging ? 'turning' : '',
+      ].join(' ')}
       aria-label="Explore portfolio"
       onPointerMove={(e) => {
-        if (e.pointerType !== 'mouse' || explore) return
-        const el = e.currentTarget,
-          box = el.getBoundingClientRect()
-        el.style.setProperty(
-          '--dx',
-          ((e.clientX - box.left) / box.width - 0.5) * 18 + 'px',
-        )
-        el.style.setProperty(
-          '--dy',
-          ((e.clientY - box.top) / box.height - 0.5) * 15 + 'px',
-        )
+        if (e.pointerType !== 'mouse') return
+        const box = e.currentTarget.getBoundingClientRect()
+        pose.current.x = (e.clientX - box.left) / box.width - 0.5
+        pose.current.y = (e.clientY - box.top) / box.height - 0.5
       }}
-      onPointerLeave={(e) => {
-        e.currentTarget.style.removeProperty('--dx')
-        e.currentTarget.style.removeProperty('--dy')
+      onPointerLeave={() => {
+        pose.current.x = pose.current.y = 0
       }}
     >
       <div
@@ -144,21 +173,18 @@ function Galaxy({
           src={night ? '/aurora.webp' : '/universe.webp'}
           fetchPriority="high"
         />
-        <span className="nucleus" />
-        <span className="flare" />
-        {night && (
-          <svg className="comets" viewBox="0 0 860 720">
-            <path
-              pathLength="100"
-              d="M732 184 C777 246 512 367 381 411 C302 443 155 490 146 454"
-            />
-            <path
-              pathLength="100"
-              d="M732 184 C777 246 512 367 381 411 C302 443 155 490 146 454"
-            />
-          </svg>
-        )}
       </div>
+      <Suspense fallback={null}>
+        <Sculpture
+          pose={pose}
+          night={night}
+          expanded={explore}
+          focus={target ? [target[2], target[3]] : null}
+          paused={paused}
+          covered={covered}
+          onReady={setReady}
+        />
+      </Suspense>
       <svg className="tracks" viewBox="0 0 860 720" aria-hidden="true">
         <ellipse cx="432" cy="356" rx="348" ry="287" strokeDasharray="1 9" />
         <ellipse cx="432" cy="356" rx="348" ry="287" className="hairline" />
@@ -185,65 +211,113 @@ function Galaxy({
           )
         })}
       </svg>
-      {!explore && (
-        <button
-          className="portal"
-          aria-label="Explore the brain in 3D"
-          onClick={onExplore}
-        >
-          <span>
-            <Rotate3D />
-            Enter 3D
-          </span>
-        </button>
-      )}
-      {explore && (
-        <Suspense
-          fallback={
-            <div className="building" role="status">
-              Mapping neurons…
-            </div>
+      <button
+        className="portal"
+        ref={controller}
+        aria-label={
+          explore ? 'Hide sections on brain' : 'Show sections on brain'
+        }
+        aria-controls="sections"
+        aria-expanded={explore}
+        aria-describedby="gesture"
+        onKeyDown={keyboard}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !e.isPrimary) return
+          grab.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            yaw: pose.current.yaw,
+            pitch: pose.current.pitch,
+            moved: false,
           }
-        >
-          <Sculpture turn={turn} auto={auto && !covered} night={night} />
-        </Suspense>
-      )}
-      {Object.entries(panels).map(([id, [name, Icon, x, y]], i) => (
-        <a
-          href={'#' + id}
-          key={id}
-          className={'satellite ' + id}
-          style={{
-            left: x / 8.6 + '%',
-            top: y / 7.2 + '%',
-            animationDelay: 0.18 + 0.055 * i + 's',
-          }}
-          onPointerEnter={() => setActive(id)}
-          onPointerLeave={() => setActive('')}
-          onFocus={() => setActive(id)}
-          onBlur={() => setActive('')}
-        >
-          <Icon />
-          {name}
-        </a>
-      ))}
-      {explore && (
-        <div className="rotator">
-          <button aria-label="Rotate left" onClick={() => setTurn(turn - 1)}>
-            <ArrowLeft />
-          </button>
-          <button
-            aria-label={auto ? 'Pause rotation' : 'Play rotation'}
-            onClick={() => setAuto(!auto)}
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const g = grab.current
+          if (g.id !== e.pointerId || !ready) return
+          const dx = e.clientX - g.x,
+            dy = e.clientY - g.y
+          if (!g.moved && Math.hypot(dx, dy) < 7) return
+          if (!g.moved) {
+            g.moved = true
+            setDragging(true)
+          }
+          const speed = (Math.PI / e.currentTarget.clientWidth) * 1.35
+          pose.current.yaw = g.yaw + dx * speed
+          pose.current.pitch = Math.min(
+            1.1,
+            Math.max(-1.1, g.pitch + dy * speed),
+          )
+        }}
+        onLostPointerCapture={(e) => {
+          if (e.pointerId === grab.current.id) {
+            grab.current.id = -1
+            setDragging(false)
+          }
+        }}
+        onClick={(e) => {
+          if (!e.detail || !grab.current.moved) toggle()
+        }}
+      />
+      <div id="sections" inert={!explore} aria-hidden={!explore}>
+        {Object.entries(panels).map(([id, [name, Icon, x, y]], i) => (
+          <a
+            href={'#' + id}
+            key={id}
+            className={'satellite ' + id}
+            style={
+              {
+                '--home-x': x / 8.6 + '%',
+                '--home-y': y / 7.2 + '%',
+                '--order': i,
+              } as CSSProperties
+            }
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'touch') setActive(id)
+            }}
+            onPointerLeave={() => setActive('')}
+            onFocus={() => setActive(id)}
+            onBlur={() => setActive('')}
           >
-            {auto ? <Pause /> : <Play />}
+            <Icon />
+            {name}
+          </a>
+        ))}
+      </div>
+      <div className="gesture">
+        <button
+          className="mapSwitch"
+          onClick={toggle}
+          aria-controls="sections"
+          aria-expanded={explore}
+        >
+          {explore ? <Shrink /> : <MousePointerClick />}
+          {label}
+        </button>
+        <span id="gesture">
+          {ready ? (
+            <>
+              Drag to rotate
+              <span className="sr-only">
+                . Use arrow keys to rotate and Home to reset.
+              </span>
+            </>
+          ) : (
+            'Tap the brain'
+          )}
+        </span>
+        {ready && (
+          <button
+            className="motion"
+            title={paused ? 'Play animation' : 'Pause animation'}
+            aria-label={paused ? 'Play animation' : 'Pause animation'}
+            onClick={onMotion}
+          >
+            {paused ? <Play /> : <Pause />}
           </button>
-          <button aria-label="Rotate right" onClick={() => setTurn(turn + 1)}>
-            <ArrowRight />
-          </button>
-          <span>Drag to rotate</span>
-        </div>
-      )}
+        )}
+      </div>
     </nav>
   )
 }
@@ -254,6 +328,15 @@ function App() {
     localStorage.getItem('3twan.theme') !== 'light',
   )
   const [explore, setExplore] = useState(false)
+  const [paused, setPaused] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  useEffect(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setPaused(motion.matches)
+    motion.addEventListener('change', update)
+    return () => motion.removeEventListener('change', update)
+  }, [])
   const [name, slug] = hash.split('/')
   const key = Object.hasOwn(pages, name) ? (name as keyof typeof pages) : null
   const box = useRef<HTMLDialogElement>(null)
@@ -299,21 +382,22 @@ function App() {
         night ? 'night' : 'day',
         key ? 'reading' : '',
         explore ? 'explore' : '',
+        paused ? 'still' : '',
         key === 'assistant' ? 'talking' : '',
       ].join(' ')}
     >
-      <Cosmos night={night} paused={!!key} />
+      <Cosmos night={night} paused={!!key || paused} />
       <div className="stage">
         <header className="top">
           <a
             className="wordmark"
             href="#"
-            aria-label="3TWAN home"
+            aria-label="Atwan home"
             onClick={() => setExplore(false)}
           >
             <img
               src={night ? '/3TWAN-Night.svg' : '/3TWAN-Logo.svg'}
-              alt="3TWAN"
+              alt="ع TWAN"
             />
           </a>
           <a className="availability" href="#contact">
@@ -356,6 +440,8 @@ function App() {
             explore={explore}
             onExplore={toggle}
             covered={!!key}
+            paused={paused}
+            onMotion={() => setPaused((v) => !v)}
           />
           <div className="actions">
             <a className="primary" href="#assistant" aria-keyshortcuts="/">
@@ -401,10 +487,6 @@ function App() {
               <a href="#experience">HCDG Organizer</a>
             </div>
           </div>
-          <button className="immersive" aria-pressed={explore} onClick={toggle}>
-            {explore ? <Undo2 /> : <OrbitIcon />}
-            {explore ? 'Exit 3D' : 'Explore in 3D'}
-          </button>
         </main>
         <footer>
           <a href={profile.github} rel="noreferrer" target="_blank">
