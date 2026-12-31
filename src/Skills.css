@@ -107,7 +107,10 @@ dialog:has(.skillSpace) {
     opacity: 0;
   }
 }
+/* Let the slot define the square, independent of SVG or image intrinsic size. */
 .skillMark {
+  flex: none;
+  min-height: 0;
   width: 53%;
   aspect-ratio: 1;
   position: relative;
@@ -115,6 +118,9 @@ dialog:has(.skillSpace) {
 }
 .skillMark svg,
 .skillMark img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -162,6 +168,7 @@ dialog:has(.skillSpace) {
   left: 50%;
   top: 50%;
   width: 25%;
+  min-height: 0;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   flex-direction: column;
@@ -195,8 +202,11 @@ dialog:has(.skillSpace) {
 .hubTool .skillMark {
   background: white;
   border-radius: 30%;
-  padding: 5%;
   width: 32%;
+}
+.hubTool .skillMark :is(svg, img) {
+  width: 70%;
+  height: 70%;
 }
 .hubTool .skillMark.concept {
   background: var(--paper);
