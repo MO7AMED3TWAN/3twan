@@ -1,3 +1,4 @@
+import { articles } from './src/articles.ts'
 import { services } from './src/portfolio.ts'
 
 export const origin = 'https://www.3twan.com'
@@ -69,6 +70,12 @@ a{color:#8cebd9;text-decoration-thickness:1px;text-underline-offset:.25em}a:hove
 header{margin:clamp(3rem,7vw,6rem) 0 2.5rem}small{font-weight:700;color:#ffca91;letter-spacing:.08em;text-transform:uppercase}
 h1,h2{letter-spacing:-.043em;line-height:1.1;margin:.38em 0}h1{font-size:clamp(2.4rem,6vw,5rem);max-width:20ch;text-wrap:balance}h2{font-size:clamp(1.45rem,2.4vw,2rem)}
 p{color:#c0d3d4;max-width:68ch;margin:.7em 0}header p{font-size:1.13em;max-width:58ch}
+.guide{max-width:76ch;margin-inline:auto}.guide h2{margin-top:1.55em}.guide p{line-height:1.8}
+.guide .links{padding-top:1.5em;border-top:1px solid #26464c}
+.reading{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1em}
+.reading article{display:flex;flex-direction:column;align-items:flex-start;margin:0}
+.reading h2 a{color:inherit;text-decoration:none}.reading h2 a:hover{color:#8cebd9}
+.reading p{margin-bottom:1.5em}.reading .read{margin-top:auto}
 article{border:1px solid #26464c;border-radius:1.4em;background:#0b2028b8;margin:1.2em 0;padding:clamp(1.2rem,4vw,2.4rem)}
 .links{margin-top:1.5rem}.primary{color:#062d30;background:#89e5d6;padding:.72em 1.2em;border-radius:2em;text-decoration:none;font-weight:bold}.primary:hover{color:#062d30;background:#ffe0b7}
 `
@@ -78,7 +85,7 @@ function page(
   description: string,
   context: string,
   body: string,
-  data: object,
+  data: Record<string, unknown>,
 ) {
   const url = origin + path
   const heading = escape(title) + ' | Mohamed Atwan'
@@ -86,12 +93,18 @@ function page(
     path,
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${heading}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${url}"><link rel="icon" href="/3TWAN-Mark.svg">
-<meta property="og:title" content="${heading}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:image" content="${origin}/aurora.webp"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="${heading}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="${data['@type'] === 'BlogPosting' ? 'article' : 'website'}"><meta property="og:image" content="${origin}/aurora.webp"><meta name="twitter:card" content="summary_large_image">
 ${schema({ url, name: title, description, ...data })}<style>${style}</style></head>
 <body><main><nav><a href="/" aria-label="Mohamed Atwan home"><img alt="Atwan" src="/3TWAN-Night.svg"></a><a href="/#contact">Contact Mohamed</a></nav>
 <header><small>${escape(context)}</small><h1>${escape(title)}</h1><p>${escape(description)}</p></header>
-${body}<div class="links"><a href="/">Mohamed Atwan’s portfolio</a><a href="/#about">About Mohamed</a></div></main></body></html>`,
+${body}<div class="links"><a href="/">Mohamed Atwan’s portfolio</a><a href="/#about">About Mohamed</a>${path === '/blog/' ? '' : '<a href="/blog/">All articles</a>'}</div></main></body></html>`,
   }
+}
+function related(service: string, except = '') {
+  return articles
+    .filter((a) => a.service === service && a.slug !== except)
+    .map((a) => `<p><a href="/blog/${a.slug}/">${escape(a.title)}</a></p>`)
+    .join('')
 }
 const serviceItems = services.map((s) => {
   const project = cases.find((c) => c.service === s.id)
@@ -107,9 +120,63 @@ const serviceItems = services.map((s) => {
       'At Huawei Cloud, I work with enterprise customers in Egypt to turn technical requirements into cloud designs for language models and machine learning.',
   }
   const example = examples[s.id]
-  return `<article id="${s.id}"><h2>${escape(s.title)}</h2><p>${escape(s.description)}</p><p>${escape(example)}</p><div class="links"><a class="primary" href="/#services/${s.id}">Discuss this service</a>${proof}</div></article>`
+  return `<article id="${s.id}"><h2>${escape(s.title)}</h2><p>${escape(s.description)}</p><p>${escape(example)}</p><div class="links"><a class="primary" href="/#services/${s.id}">Discuss this service</a>${proof}</div>${related(s.id)}</article>`
 })
+const blogUrl = origin + '/blog/'
 export const pages = [
+  page(
+    '/blog/',
+    'AI engineering field notes',
+    'Practical guides by Mohamed Atwan on Arabic speech recognition, retrieval, AI agents and deploying language models in the cloud.',
+    'Mohamed Atwan · Blog',
+    '<div class="reading">' +
+      articles
+        .map(
+          (a) =>
+            `<article><small>${escape(a.category)} · ${a.readTime}</small><h2><a href="/blog/${a.slug}/">${escape(a.title)}</a></h2><p>${escape(a.excerpt)}</p><a class="read" href="/blog/${a.slug}/" aria-label="Read ${escape(a.title)}">Read article →</a></article>`,
+        )
+        .join('') +
+      '</div><div class="links"><a href="/services/">Explore AI services</a></div>',
+    {
+      '@type': 'Blog',
+      author: person,
+      inLanguage: 'en',
+      blogPost: articles.map((a) => ({
+        '@type': 'BlogPosting',
+        headline: a.title,
+        url: blogUrl + a.slug + '/',
+      })),
+    },
+  ),
+  ...articles.map((a) => {
+    const project = cases.find((c) => c.service === a.service)
+    const evidence = project
+      ? `<a href="/projects/${project.slug}/">${escape(project.label)}</a>`
+      : '<a href="/#experience">Huawei Cloud experience</a>'
+    const body = a.sections
+      .map(
+        ([title, first, second]) =>
+          `<h2>${escape(title)}</h2><p>${escape(first)}</p><p>${escape(second)}</p>`,
+      )
+      .join('')
+    return page(
+      '/blog/' + a.slug + '/',
+      a.title,
+      a.excerpt,
+      'By Mohamed Atwan · ' + a.category + ' · ' + a.readTime,
+      `<article class="guide">${body}<div class="links"><a class="primary" href="/#services/${a.service}">${escape(a.action)}</a>${evidence}</div><h2>Further reading</h2>${related(a.service, a.slug)}<p><a href="/services/#${a.service}">Explore the service</a></p></article>`,
+      {
+        '@type': 'BlogPosting',
+        headline: a.title,
+        author: person,
+        inLanguage: 'en',
+        articleSection: a.category,
+        mainEntityOfPage: blogUrl + a.slug + '/',
+        isPartOf: { '@type': 'Blog', url: blogUrl },
+        articleBody: a.sections.flat().join('\n'),
+      },
+    )
+  }),
   page(
     '/services/',
     'AI engineering services',
@@ -141,7 +208,7 @@ export const pages = [
       c.title,
       c.description,
       c.context,
-      `<article><h2>${c.question}</h2><p>${c.problem}</p><h2>What I built</h2><p>${c.approach}</p><p>${c.method}</p><div class="links"><a href="/#projects/${c.slug}">Explore the interactive project</a></div></article>
+      `<article><h2>${c.question}</h2><p>${c.problem}</p><h2>What I built</h2><p>${c.approach}</p><p>${c.method}</p><div class="links"><a href="/#projects/${c.slug}">Explore the interactive project</a></div>${related(c.service)}</article>
  <div class="links"><a class="primary" href="/#services/${c.service}">${c.action}</a><a href="/services/">All services</a></div>`,
       {
         '@type': 'TechArticle',

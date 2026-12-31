@@ -315,8 +315,10 @@ function Galaxy({
       <div id="sections" inert={!explore} aria-hidden={!explore}>
         {Object.entries(panels).map(([id, [name, Icon, x, y]], i) => (
           <a
-            href={id === 'services' ? '/services/' : '#' + id}
-            onClick={id === 'services' ? openPanel : undefined}
+            href={
+              id === 'services' || id === 'blog' ? '/' + id + '/' : '#' + id
+            }
+            onClick={id === 'services' || id === 'blog' ? openPanel : undefined}
             key={id}
             className={'satellite ' + id}
             style={

@@ -1,6 +1,7 @@
 import { Services, Contact } from './Connect'
 import { ArrowLeft, ArrowUpRight, Sparkle, Award } from 'lucide-react'
-import { profile, articles } from './portfolio'
+import { profile } from './portfolio'
+import { articles } from './articles'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
@@ -124,34 +125,58 @@ export default function Content({
             <div className="articleIntro">
               <small>{article.category}</small>
               <h3 className="headline">{article.title}</h3>
-              <p>
-                {article.date} · {article.readTime}
-              </p>
+              <p>Mohamed Atwan · {article.readTime}</p>
               <div className="cover">
-                <LineArt variant={articles.indexOf(article)} />
+                <LineArt variant={articles.indexOf(article) % 3} />
               </div>
             </div>
-            <div
-              className="prose"
-              dangerouslySetInnerHTML={{ __html: article.content }}
-            />
+            <div className="prose">
+              <p>{article.excerpt}</p>
+              {article.sections.map(([title, first, second]) => (
+                <section key={title}>
+                  <h3>{title}</h3>
+                  <p>{first}</p>
+                  <p>{second}</p>
+                </section>
+              ))}
+              <div className="links">
+                <a className="back" href={'#services/' + article.service}>
+                  {article.action} <ArrowUpRight />
+                </a>
+                <a className="back" href={'/blog/' + article.slug + '/'}>
+                  Article permalink <ArrowUpRight />
+                </a>
+              </div>
+            </div>
           </div>
         </article>
       ) : (
         <div className="collection three">
           {articles.map((a, i) => (
             <a
-              href={'#blog/' + a.slug}
+              href={'/blog/' + a.slug + '/'}
+              onClick={(e) => {
+                if (
+                  e.metaKey ||
+                  e.ctrlKey ||
+                  e.shiftKey ||
+                  e.altKey ||
+                  e.button
+                )
+                  return
+                e.preventDefault()
+                location.hash = 'blog/' + a.slug
+              }}
               key={a.title}
               className="tile itemLink post"
             >
               <div className="cover">
-                <LineArt variant={i} />
+                <LineArt variant={i % 3} />
                 <Sparkle fill="currentColor" />
               </div>
               <div className="itemCopy">
                 <small>
-                  {a.category} · {a.date} · {a.readTime}
+                  {a.category} · {a.readTime}
                 </small>
                 <h3>{a.title}</h3>
                 <p>{a.excerpt}</p>

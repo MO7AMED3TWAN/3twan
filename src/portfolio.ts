@@ -69,20 +69,25 @@ export const services = [
   {
     id: 'ai-assistants',
     title: 'AI assistants & RAG',
-    description: 'Help people find answers in your documents. I build assistants that retrieve relevant passages and use them to explain the answer.',
+    description:
+      'Help people find answers in your documents. I build assistants that retrieve relevant passages and use them to explain the answer.',
     prompt: 'Who will use the assistant, and which documents should it search?',
   },
   {
     id: 'arabic-speech',
     title: 'Arabic speech recognition',
-    description: 'Turn Egyptian and Modern Standard Arabic recordings into text. I build speech pipelines that account for background noise and dialect differences.',
-    prompt: 'What kind of recordings do you have? Mention the dialect and background noise.',
+    description:
+      'Turn Egyptian and Modern Standard Arabic recordings into text. I build speech pipelines that account for background noise and dialect differences.',
+    prompt:
+      'What kind of recordings do you have? Mention the dialect and background noise.',
   },
   {
     id: 'cloud-ai',
     title: 'Cloud AI architecture',
-    description: 'Test an AI use case before committing to a deployment. I design cloud infrastructure for language models and build proofs of concept.',
-    prompt: 'What workload are you planning, and what should the proof of concept demonstrate?',
+    description:
+      'Test an AI use case before committing to a deployment. I design cloud infrastructure for language models and build proofs of concept.',
+    prompt:
+      'What workload are you planning, and what should the proof of concept demonstrate?',
   },
 ]
 
@@ -169,138 +174,5 @@ export const testimonials = [
       'His ability to analyze complex data, derive meaningful insights, and present his findings clearly was commendable. The results he achieved were a testament to his hard work and determination.',
     photo: '/people/ahmed.png',
     handle: 'ahmed-hisham-maghrabi',
-  },
-]
-
-export const articles = [
-  {
-    slug: 'agentic-ai',
-    title: 'The Future of Agentic AI in 2025',
-    category: 'Agentic AI',
-    excerpt:
-      'Explore how autonomous AI agents are revolutionizing industries and what it means for businesses adopting this cutting-edge technology.',
-    content: `
-        <p>Agentic AI represents a paradigm shift in artificial intelligence, moving from passive tools to autonomous agents capable of making decisions and taking actions independently.</p>
-        
-        <h3>What is Agentic AI?</h3>
-        <p>Agentic AI refers to AI systems that can operate autonomously, set goals, make decisions, and execute tasks without constant human oversight. Unlike traditional AI models that respond to specific prompts, agentic AI can:</p>
-        <ul>
-          <li>Break down complex goals into actionable steps</li>
-          <li>Use tools and APIs to accomplish tasks</li>
-          <li>Learn from feedback and adapt strategies</li>
-          <li>Collaborate with other AI agents</li>
-        </ul>
-
-        <h3>Key Applications in 2025</h3>
-        <p>We're seeing agentic AI transform several industries:</p>
-        <ul>
-          <li><strong>Customer Service:</strong> AI agents that can handle entire support workflows</li>
-          <li><strong>Software Development:</strong> Autonomous coding assistants that can build features end-to-end</li>
-          <li><strong>Research:</strong> AI systems that can conduct literature reviews and synthesize findings</li>
-          <li><strong>Business Operations:</strong> Automated workflow optimization and decision-making</li>
-        </ul>
-
-        <h3>Getting Started</h3>
-        <p>For businesses looking to adopt agentic AI, start with:</p>
-        <ul>
-          <li>Identifying repetitive decision-making processes</li>
-          <li>Building robust feedback loops</li>
-          <li>Implementing proper guardrails and oversight</li>
-          <li>Starting with narrow, well-defined tasks</li>
-        </ul>
-      `,
-    image: '/blog-1.svg',
-    date: 'Jan 15, 2025',
-    readTime: '8 min read',
-  },
-  {
-    slug: 'nlp-pipelines',
-    title: 'Building Production-Ready NLP Pipelines',
-    category: 'NLP',
-    excerpt:
-      'A comprehensive guide to designing, building, and deploying scalable NLP systems that handle real-world complexity.',
-    content: `
-        <p>Building NLP pipelines that work in production requires careful consideration of data quality, model selection, and system architecture.</p>
-        
-        <h3>Pipeline Architecture</h3>
-        <p>A production NLP pipeline typically consists of:</p>
-        <ul>
-          <li><strong>Data Ingestion:</strong> Handling various input formats and sources</li>
-          <li><strong>Preprocessing:</strong> Text cleaning, normalization, and tokenization</li>
-          <li><strong>Feature Extraction:</strong> Converting text to model-ready formats</li>
-          <li><strong>Inference:</strong> Model prediction with batching and optimization</li>
-          <li><strong>Post-processing:</strong> Result formatting and confidence scoring</li>
-        </ul>
-
-        <h3>Key Challenges</h3>
-        <p>Common challenges in production NLP:</p>
-        <ul>
-          <li>Handling out-of-vocabulary words and domain-specific terminology</li>
-          <li>Managing model drift and performance degradation</li>
-          <li>Scaling to handle high-throughput requests</li>
-          <li>Ensuring low latency for real-time applications</li>
-        </ul>
-
-        <h3>Best Practices</h3>
-        <ul>
-          <li>Implement comprehensive logging and monitoring</li>
-          <li>Use model versioning and A/B testing</li>
-          <li>Design for graceful degradation</li>
-          <li>Plan for continuous retraining pipelines</li>
-        </ul>
-      `,
-    image: '/blog-2.svg',
-    date: 'Jan 10, 2025',
-    readTime: '12 min read',
-  },
-  {
-    slug: 'automation',
-    title: 'AI Automation: From Concept to Deployment',
-    category: 'AI Automation',
-    excerpt:
-      'Learn how to identify automation opportunities and implement AI solutions that deliver measurable ROI for your organization.',
-    content: `
-        <p>AI automation is transforming how businesses operate, but successful implementation requires a strategic approach.</p>
-        
-        <h3>Identifying Automation Opportunities</h3>
-        <p>Look for processes that are:</p>
-        <ul>
-          <li>Repetitive and rule-based</li>
-          <li>Data-intensive</li>
-          <li>Prone to human error</li>
-          <li>Time-consuming for employees</li>
-        </ul>
-
-        <h3>The Implementation Framework</h3>
-        <p>Our proven 4-step framework:</p>
-        <ol>
-          <li><strong>Discovery:</strong> Map current processes and identify pain points</li>
-          <li><strong>Design:</strong> Architect the AI solution with clear success metrics</li>
-          <li><strong>Development:</strong> Build and test with iterative feedback</li>
-          <li><strong>Deployment:</strong> Roll out with monitoring and support</li>
-        </ol>
-
-        <h3>Measuring Success</h3>
-        <p>Key metrics to track:</p>
-        <ul>
-          <li>Time saved per process</li>
-          <li>Error reduction percentage</li>
-          <li>Cost savings</li>
-          <li>Employee satisfaction scores</li>
-          <li>ROI timeline</li>
-        </ul>
-
-        <h3>Common Pitfalls</h3>
-        <p>Avoid these mistakes:</p>
-        <ul>
-          <li>Automating broken processes</li>
-          <li>Underestimating change management</li>
-          <li>Ignoring edge cases</li>
-          <li>Insufficient testing</li>
-        </ul>
-      `,
-    image: '/blog-3.svg',
-    date: 'Jan 5, 2025',
-    readTime: '10 min read',
   },
 ]

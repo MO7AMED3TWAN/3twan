@@ -44,7 +44,7 @@ export function portfolioSearch(): Plugin {
           throw Error('Missing homepage markup')
         // Provide a useful path to the text pages if scripts are unavailable.
         const links =
-          '<noscript><nav style="padding:1rem;text-align:center;background:#061219;color:#8cebd9"><a href="/services/">Explore AI services</a> · <a href="/projects/arabic-asr/">Arabic speech recognition</a> · <a href="/projects/hadith-ai/">Hadith retrieval</a></nav></noscript>'
+          '<noscript><nav style="padding:1rem;text-align:center;background:#061219;color:#8cebd9"><a href="/services/">Explore AI services</a> · <a href="/blog/">AI engineering articles</a> · <a href="/projects/arabic-asr/">Arabic speech recognition</a> · <a href="/projects/hadith-ai/">Hadith retrieval</a></nav></noscript>'
         return html
           .replace('<body>', '<body>' + links)
           .replace(
