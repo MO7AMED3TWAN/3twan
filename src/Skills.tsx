@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import {
   AudioLines,
+  Maximize2,
+  Minimize2,
   BrainCircuit,
   BookOpen,
   ChartNoAxesCombined,
@@ -24,7 +26,7 @@ import {
   Boxes,
   type LucideIcon,
 } from 'lucide-react'
-import { skillGroups, type Skill } from './skillsData'
+import { skillGroups } from './skillsData'
 import './Skills.css'
 
 const categoryIcons = [
@@ -79,265 +81,286 @@ function Mark({ id }: { id: string }) {
   )
 }
 
-// A spherical wire mesh projected around the selected mark. Draw only when visible.
-function Signal() {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const el = canvas.current!
-    const ctx = el.getContext('2d')
-    if (!ctx) return
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const palette = getComputedStyle(el)
-    const jade = palette.getPropertyValue('--jade'),
-      gold = palette.getPropertyValue('--accent')
-    const points = Array.from({ length: 101 }, (_, i) => {
-      const a = (i * Math.PI) / 50
-      return [Math.cos(a), Math.sin(a), Math.cos(3 * a), Math.sin(3 * a)]
-    })
-    let frame = 0,
-      last = -100,
-      visible = false
-    const draw = (now: number) => {
-      const t = motion.matches ? 0 : now * 0.00035
-      ctx.clearRect(0, 0, 800, 800)
-      ctx.lineWidth = 1.65
-      for (let n = 0; n < 40; n++) {
-        const angle = (n * Math.PI) / 40
-        const c = Math.cos(angle + t),
-          s = Math.sin(angle + t)
-        const p = Math.cos(t * 2 + angle * 4),
-          q = Math.sin(t * 2 + angle * 4)
-        ctx.beginPath()
-        for (const [x, y, a, b] of points) {
-          const r = 257 + 29 * (a * p - b * q)
-          const u = r * x,
-            v = r * y * c,
-            z = r * y * s,
-            scale = 860 / (860 - z)
-          ctx.lineTo(
-            400 + scale * (u * 0.87 + v * 0.49),
-            400 + scale * (v * 0.87 - u * 0.49),
-          )
-        }
-        ctx.strokeStyle = n % 9 === 0 ? gold : jade
-        ctx.globalAlpha = n % 9 === 0 ? 0.73 : 0.12 + 0.43 * c * c
-        ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-    }
-    function tick(now: number) {
-      if (now - last > 40) {
-        draw(now)
-        last = now
-      }
-      frame = requestAnimationFrame(tick)
-    }
-    function sync() {
-      cancelAnimationFrame(frame)
-      if (!visible || document.hidden) return
-      draw(performance.now())
-      if (!motion.matches) frame = requestAnimationFrame(tick)
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      sync()
-    })
-    observer.observe(el)
-    document.addEventListener('visibilitychange', sync)
-    motion.addEventListener('change', sync)
-    return () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-      document.removeEventListener('visibilitychange', sync)
-      motion.removeEventListener('change', sync)
-    }
-  }, [])
-  return <canvas aria-hidden="true" ref={canvas} width="800" height="800" />
-}
+const captions = [
+  'Language models, retrieval and AI agents',
+  'Machine learning and speech recognition',
+  'Programming, APIs and databases',
+  'Cloud platforms, deployment and monitoring',
+  'Data engineering and business intelligence',
+  'Leadership, communication and languages',
+]
+const positions = [
+  'west',
+  'northWest',
+  'northEast',
+  'east',
+  'southEast',
+  'southWest',
+]
+type Point = { x: number; y: number }
+type Picked = { group: number; item: number }
+const rowStep = Math.sqrt(3) / 2
 
-function Focus({
-  skill,
-  items,
-  onSelect,
-}: {
-  skill: Skill
-  items: Skill[]
-  onSelect: (i: number) => void
-}) {
-  const [name, id, description] = skill
-  const nearby: number[] = []
-  const seen = new Set([id])
-  const selected = items.indexOf(skill)
-  for (let offset = 1; offset < items.length && nearby.length < 4; offset++) {
-    const i = (selected + offset) % items.length
-    const mark = items[i][1]
-    if (!seen.has(mark)) {
-      seen.add(mark)
-      nearby.push(i)
+// Each staggered row uses point-up hexagons. Keep the inner seven cells for the hub.
+function layout() {
+  const clusters: Point[][] = skillGroups.map(() => [])
+  const enlarged: Point[] = []
+  for (let row = -5; row <= 5; row++) {
+    const depth = Math.abs(row)
+    const edge = 5 - depth / 2
+    for (let x = -edge; x <= edge; x++) {
+      const dx = Math.abs(x)
+      const ring = Math.max(depth, dx + depth / 2)
+      if (ring < 2 || (depth === 5 && dx === 2.5)) continue
+      const point = { x, y: row * rowStep }
+      const left = x < 0 || (x === 0 && depth === 4)
+      const middle = depth < 2 || (depth === 2 && dx >= 3)
+      const group = middle
+        ? left
+          ? 0
+          : 3
+        : row < 0
+          ? left
+            ? 1
+            : 2
+          : left
+            ? 5
+            : 4
+      clusters[group].push(point)
+      if (ring === 2 || (depth === 1 && dx === 2.5)) enlarged.push(point)
     }
   }
+  const nearFirst = (a: Point, b: Point) =>
+    Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)
+  return {
+    clusters: clusters.map((points) => points.sort(nearFirst)),
+    enlarged: enlarged.sort(nearFirst),
+  }
+}
+const { clusters, enlarged } = layout()
+const steps: Record<string, Point> = {
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+}
+
+function Hub({
+  picked,
+  zoom,
+  reset,
+}: {
+  picked: Picked | null
+  zoom: number | null
+  reset: () => void
+}) {
+  const entry = picked && skillGroups[picked.group].items[picked.item]
+  const Icon = zoom === null ? BrainCircuit : categoryIcons[zoom]
   return (
-    <div className="skillFocus">
-      <div className="signalArt">
-        <Signal />
-        <svg
-          viewBox="0 0 480 340"
-          className="signalOrbits"
-          fill="none"
-          aria-hidden="true"
-        >
-          <ellipse
-            cx="240"
-            cy="170"
-            rx="211"
-            ry="113"
-            transform="rotate(-20 240 170)"
+    <div className="hiveHub">
+      <svg
+        className="hiveRings"
+        viewBox="0 0 200 200"
+        fill="none"
+        aria-hidden="true"
+      >
+        {[1, 0.83, 0.66, 0.49].map((scale) => (
+          <path
+            key={scale}
+            d="M100 6 181.4 53V147L100 194 18.6 147V53Z"
+            transform={`translate(100 100) scale(${scale}) translate(-100 -100)`}
             stroke="currentColor"
+            opacity={entry ? 0.14 : 0.38}
+            strokeWidth="1"
+          />
+        ))}
+        <path
+          d="M100 6V194M18.6 53 181.4 147M181.4 53 18.6 147"
+          stroke="currentColor"
+          strokeWidth=".8"
+          opacity=".21"
+        />
+        <g className="hiveSpin">
+          <circle
+            cx="100"
+            cy="100"
+            r="87"
+            stroke="currentColor"
+            strokeWidth="1"
             strokeDasharray="1 6"
             strokeLinecap="round"
           />
-          <ellipse
-            cx="240"
-            cy="170"
-            rx="225"
-            ry="91"
-            transform="rotate(19 240 170)"
-            stroke="currentColor"
-            opacity=".38"
-          />
-          <ellipse
-            cx="240"
-            cy="170"
-            rx="237"
-            ry="70"
-            transform="rotate(-16 240 170)"
-            stroke="var(--accent)"
-            opacity=".68"
-          />
-          <g fill="var(--accent)">
-            {[
-              [126, 42],
-              [378, 288],
-              [32, 232],
-              [373, 27],
-            ].map(([x, y]) => (
-              <path
-                key={x}
-                transform={`translate(${x} ${y})`}
-                d="M0 -8Q1 -1 7 0Q1 1 0 8Q-1 1 -7 0Q-1 -1 0 -8Z"
-              />
-            ))}
-          </g>
-        </svg>
-        <div key={id + name} className="signalCore">
-          <Mark id={id} />
+          <circle cx="187" cy="100" r="3.3" fill="var(--accent)" />
+          <circle cx="13" cy="100" r="2" fill="currentColor" />
+        </g>
+      </svg>
+      {entry ? (
+        <div className="hubTool" key={entry[0]}>
+          <Mark id={entry[1]} />
+          <strong>{entry[0]}</strong>
         </div>
-        {nearby.map((index, n) => {
-          const [label, logo] = items[index]
-          return (
-            <button
-              key={n}
-              className={'skillMoon moon' + n}
-              type="button"
-              aria-label={'Select ' + label}
-              title={label}
-              onClick={() => onSelect(index)}
-            >
-              <Mark id={logo} />
-            </button>
-          )
-        })}
-      </div>
-      <div className="focusCopy" aria-live="polite" aria-atomic="true">
-        <div key={name}>
-          <h3>{name}</h3>
-          <p>{description}</p>
-        </div>
-      </div>
+      ) : (
+        <Icon className="hubGlyph" aria-hidden="true" />
+      )}
+      {zoom !== null && (
+        <button
+          className="resetHive"
+          onClick={reset}
+          type="button"
+          aria-label="Show all skills"
+        >
+          <Minimize2 /> Show all
+        </button>
+      )}
     </div>
   )
 }
 
 export default function Skills() {
-  const [category, setCategory] = useState(0)
-  const [index, setIndex] = useState(0)
-  const group = skillGroups[category]
-  const section = useRef<HTMLElement>(null)
-  function select(i: number) {
-    setIndex(i)
-    const target = section.current
-    const scroller = target?.closest('.panelBody')
-    if (
-      target &&
-      scroller &&
-      target.getBoundingClientRect().top <
-        scroller.getBoundingClientRect().top - 10
-    ) {
-      scroller.scrollTo({
-        top: 0,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
+  const [zoom, setZoom] = useState<number | null>(null)
+  const [selected, setSelected] = useState<Picked | null>(null)
+  const [hover, setHover] = useState<Picked | null>(null)
+  const active = hover ?? selected
+  const cells = useRef(new Map<string, HTMLButtonElement>())
+  const size = zoom === null ? 11 : 6.1
+  const center = zoom ?? 0
+  const tabStop = selected ?? { group: center, item: 0 }
+  function showGroup(group: number | null) {
+    setSelected(null)
+    setHover(null)
+    setZoom(group === zoom ? null : group)
+  }
+  function move(event: KeyboardEvent<HTMLButtonElement>, point: Point) {
+    const direction = steps[event.key]
+    if (!direction) return
+    event.preventDefault()
+    let best = Infinity,
+      key = ''
+    skillGroups.forEach((g, i) => {
+      if (zoom !== null && i !== zoom) return
+      g.items.forEach((_, j) => {
+        const p = zoom === null ? clusters[i][j] : enlarged[j]
+        const dx = p.x - point.x,
+          dy = p.y - point.y
+        const forward = dx * direction.x + dy * direction.y
+        if (forward <= 0) return
+        const score =
+          forward + Math.abs(dx * direction.y - dy * direction.x) * 1.6
+        if (score < best) {
+          best = score
+          key = i + '-' + j
+        }
       })
-    }
+    })
+    cells.current.get(key)?.focus()
   }
   return (
-    <section
-      className="skillSpace"
-      ref={section}
-      aria-label="Skills by specialty"
-    >
-      <div className="skillFilters" role="group" aria-label="Specialties">
-        {skillGroups.map(({ title }, i) => {
-          const Icon = categoryIcons[i]
-          return (
-            <button
-              key={title}
-              aria-pressed={i === category}
-              type="button"
-              onClick={() => {
-                if (i !== category) {
-                  setIndex(0)
-                  setCategory(i)
-                }
-              }}
-            >
-              <Icon aria-hidden="true" />
-              {title}
-            </button>
-          )
-        })}
-      </div>
-      <div className="skillStage">
-        <Focus
-          skill={group.items[index]}
-          items={group.items}
-          onSelect={select}
-        />
+    <div className="skillSpace">
+      <div className="atlas" data-zoomed={zoom !== null}>
         <div
-          className="skillShelf"
-          key={group.title}
+          className="honeycomb"
           role="group"
-          aria-label={group.title}
+          aria-label="Skills map. Use the arrow keys to explore tools."
         >
-          {group.items.map(([label, mark], i) => (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={i === index}
-              style={
-                {
-                  '--delay': ((i % 4) + Math.floor(i / 4)) * 0.036 + 's',
-                } as CSSProperties
-              }
-              onClick={() => select(i)}
-            >
-              <Mark id={mark} />
-              <span>{label}</span>
-            </button>
-          ))}
+          <Hub picked={active} zoom={zoom} reset={() => showGroup(null)} />
+          {skillGroups.map((group, i) =>
+            group.items.map(([name, mark], j) => {
+              const visible = zoom === null || zoom === i
+              const point = zoom === i ? enlarged[j] : clusters[i][j]
+              const key = i + '-' + j
+              const lit = active?.group === i && active.item === j
+              return (
+                <button
+                  type="button"
+                  className={'hexCell hue' + i}
+                  key={name}
+                  ref={(el) => {
+                    if (el) cells.current.set(key, el)
+                    else cells.current.delete(key)
+                  }}
+                  aria-label={name}
+                  aria-pressed={selected?.group === i && selected.item === j}
+                  tabIndex={
+                    visible && tabStop.group === i && tabStop.item === j
+                      ? 0
+                      : -1
+                  }
+                  data-lit={lit}
+                  data-soft={!!active && active.group !== i}
+                  hidden={!visible}
+                  style={
+                    {
+                      '--unit': 100 / size + '%',
+                      left: 50 + (100 * point.x) / size + '%',
+                      top: 50 + (100 * point.y) / (size * 0.9) + '%',
+                      '--wait':
+                        Math.round(Math.hypot(point.x, point.y) * 55) + 'ms',
+                    } as CSSProperties
+                  }
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === 'mouse')
+                      setHover({ group: i, item: j })
+                  }}
+                  onPointerLeave={() => setHover(null)}
+                  onFocus={(e) => {
+                    if (e.currentTarget.matches(':focus-visible')) {
+                      setHover(null)
+                      setSelected({ group: i, item: j })
+                    }
+                  }}
+                  onClick={() => {
+                    setHover(null)
+                    setSelected({ group: i, item: j })
+                  }}
+                  onKeyDown={(e) => move(e, point)}
+                >
+                  <span className="cellFace">
+                    <Mark id={mark} />
+                    {zoom === i && <span className="cellName">{name}</span>}
+                  </span>
+                </button>
+              )
+            }),
+          )}
+        </div>
+        <div
+          className="hiveLegend"
+          role="group"
+          aria-label="Enlarge a specialty"
+        >
+          {skillGroups.map(({ title, items }, i) => {
+            const Icon = categoryIcons[i]
+            const entry = active?.group === i ? items[active.item] : null
+            return (
+              <div
+                className={`legendGroup hue${i} ${positions[i]}`}
+                key={title}
+                data-highlight={!!entry || zoom === i}
+              >
+                <button
+                  type="button"
+                  aria-pressed={zoom === i}
+                  onClick={() => showGroup(i)}
+                >
+                  <span className="groupGlyph">
+                    <Icon />
+                  </span>
+                  <strong>{title}</strong>
+                  {zoom === i ? <Minimize2 /> : <Maximize2 />}
+                </button>
+                <p>{entry ? entry[2] : captions[i]}</p>
+              </div>
+            )
+          })}
+        </div>
+        <div className="mobileTool" aria-live="polite">
+          {active ? (
+            <p>{skillGroups[active.group].items[active.item][2]}</p>
+          ) : (
+            <p>Tap an icon to explore it or a specialty to zoom in.</p>
+          )}
         </div>
       </div>
-    </section>
+    </div>
   )
 }

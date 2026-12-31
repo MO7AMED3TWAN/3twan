@@ -142,11 +142,14 @@ function Contact({ service }: { service?: string }) {
   return (
     <div className="split contactPage">
       <aside className="contactIntro">
-        <small>Available for projects</small>
+        <small>Contact Mohamed</small>
         <h3 className="headline">
           Let’s build <em>together.</em>
         </h3>
-        <p>Available for new projects and consulting opportunities.</p>
+        <p>
+          For hiring or collaboration, email me directly. For a consultation,
+          share your project details.
+        </p>
         <div className="direct">
           <a href={'mailto:' + profile.email}>
             <Mail />

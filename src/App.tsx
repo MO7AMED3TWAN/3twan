@@ -19,7 +19,7 @@ import {
   Layers,
   Mail,
   MessageSquareQuote,
-  Mic,
+  ChevronDown,
   Moon,
   NotebookPen,
   Sun,
@@ -28,7 +28,6 @@ import {
   Linkedin,
   FileText,
   MousePointerClick,
-  Shrink,
   Sparkle,
   Bot,
 } from 'lucide-react'
@@ -41,45 +40,70 @@ import './Sections.css'
 
 // Anchor points in the 860 × 720 orbital map. All links are native hash routes.
 const panels = {
-  about: ['About', UserRound, 100, 202],
-  experience: ['Experience', BriefcaseBusiness, 310, 88],
-  skills: ['Skills', Layers, 566, 88],
-  services: ['Services', Blocks, 746, 204],
-  projects: ['Projects', FolderKanban, 765, 422],
-  blog: ['Blog', NotebookPen, 654, 568],
-  testimonials: ['Testimonials', MessageSquareQuote, 284, 603],
-  contact: ['Contact', Mail, 101, 486],
+  about: ['About', UserRound, 154, 182],
+  experience: ['Experience', BriefcaseBusiness, 180, 555],
+  projects: ['Projects', FolderKanban, 720, 518],
+  skills: ['Skills', Layers, 694, 169],
 } as const
-const pages = {
-  ...panels,
-  assistant: ['Atwan assistant', Bot],
+const secondary = {
+  services: ['Services', Blocks],
+  testimonials: ['Testimonials', MessageSquareQuote],
+  blog: ['Blog', NotebookPen],
   certificates: ['Huawei certifications', Award],
+  assistant: ['Portfolio search', Bot],
 } as const
+const pages = { ...panels, ...secondary, contact: ['Contact', Mail] } as const
 const loadContent = () => import('./Content')
 const Content = lazy(loadContent)
 const Sculpture = lazy(() =>
   import('./Orbit').catch(() => ({ default: () => <></> })),
 )
 
-function CairoTime() {
-  const [now, setNow] = useState(() => new Date())
+function MoreMenu() {
+  const menu = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 15000)
-    return () => clearInterval(id)
+    function dismiss(e: Event) {
+      const root = menu.current
+      if (!root?.open) return
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        root.querySelector('summary')?.focus()
+      } else if (root.contains(e.target as Node)) return
+      root.open = false
+    }
+    document.addEventListener('keydown', dismiss)
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('keydown', dismiss)
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
   }, [])
   return (
-    <span className="location">
-      <Globe2 />
-      Cairo, Egypt <i />{' '}
-      <time>
-        {now.toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-          timeZone: 'Africa/Cairo',
-        })}
-      </time>
-    </span>
+    <details className="moreMenu" ref={menu}>
+      <summary>
+        More <ChevronDown />
+      </summary>
+      <nav aria-label="More destinations">
+        {Object.entries(secondary).map(([id, [label, Icon]]) => (
+          <a
+            key={id}
+            href={'#' + id}
+            onClick={() => {
+              if (menu.current) {
+                menu.current.open = false
+                menu.current.querySelector('summary')?.focus()
+              }
+            }}
+          >
+            <Icon />
+            {label}
+          </a>
+        ))}
+      </nav>
+    </details>
   )
 }
 
@@ -98,13 +122,19 @@ function Galaxy({
 }) {
   const [active, setActive] = useState('')
   const [ready, setReady] = useState(false)
+  const [loadBrain, setLoadBrain] = useState(false)
+  // Paint the static brain first. Avoid loading Three.js on unsupported devices or direct section visits.
+  useEffect(() => {
+    if (loadBrain || covered || !window.WebGL2RenderingContext) return
+    const frame = requestAnimationFrame(() => setLoadBrain(true))
+    return () => cancelAnimationFrame(frame)
+  }, [covered, loadBrain])
   const [dragging, setDragging] = useState(false)
   const pose = useRef({ pitch: 0, yaw: 0, x: 0, y: 0 })
   const grab = useRef({ id: -1, x: 0, y: 0, yaw: 0, pitch: 0, moved: false })
   const controller = useRef<HTMLButtonElement>(null)
   const target = active ? panels[active as keyof typeof panels] : null
 
-  const label = explore ? 'Hide sections' : 'Explore portfolio'
   function toggle() {
     setActive('')
     onExplore()
@@ -198,17 +228,19 @@ function Galaxy({
           fetchPriority="high"
         />
       </div>
-      <Suspense fallback={null}>
-        <Sculpture
-          pose={pose}
-          night={night}
-          expanded={explore}
-          focus={target ? [target[2], target[3]] : null}
-          paused={paused}
-          covered={covered}
-          onReady={setReady}
-        />
-      </Suspense>
+      {loadBrain && (
+        <Suspense fallback={null}>
+          <Sculpture
+            pose={pose}
+            night={night}
+            expanded={explore}
+            focus={target ? [target[2], target[3]] : null}
+            paused={paused}
+            covered={covered}
+            onReady={setReady}
+          />
+        </Suspense>
+      )}
       <svg className="tracks" viewBox="0 0 860 720" aria-hidden="true">
         <ellipse cx="432" cy="356" rx="348" ry="287" strokeDasharray="1 9" />
         <ellipse cx="432" cy="356" rx="348" ry="287" className="hairline" />
@@ -301,7 +333,10 @@ function Galaxy({
               } as CSSProperties
             }
             onPointerEnter={(e) => {
-              if (e.pointerType !== 'touch') setActive(id)
+              if (e.pointerType !== 'touch') {
+                setActive(id)
+                void loadContent().catch(() => {})
+              }
             }}
             onPointerLeave={() => setActive('')}
             onFocus={() => setActive(id)}
@@ -312,22 +347,15 @@ function Galaxy({
           </a>
         ))}
       </div>
-      <div className="gesture">
-        <button
-          className="mapSwitch"
-          onClick={toggle}
-          aria-controls="sections"
-          aria-expanded={explore}
-        >
-          {explore ? <Shrink /> : <MousePointerClick />}
-          {label}
-        </button>
-        <span id="gesture" className="sr-only">
-          {ready
-            ? 'Use the arrow keys to turn the brain. Press Home to reset.'
-            : ''}
+      {!explore && (
+        <span className="brainHint">
+          <MousePointerClick /> Select the brain to explore
         </span>
-      </div>
+      )}
+      <span id="gesture" className="sr-only">
+        Press Enter to toggle navigation.{' '}
+        {ready && 'Use arrow keys to rotate and Home to reset.'}
+      </span>
     </nav>
   )
 }
@@ -337,7 +365,7 @@ function App() {
   const [night, setNight] = useState(
     localStorage.getItem('3twan.theme') !== 'light',
   )
-  const [explore, setExplore] = useState(false)
+  const [explore, setExplore] = useState(true)
   const [paused, setPaused] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
@@ -409,7 +437,7 @@ function App() {
     const dialog = box.current!
     document.title = title
       ? title + ' | Mohamed Atwan'
-      : 'Mohamed Atwan | AI Engineer - NLP & Agentic AI Expert'
+      : 'Mohamed Atwan | AI Engineer specializing in NLP'
     if (title) {
       if (!dialog.open) {
         const source = origin.current?.getBoundingClientRect()
@@ -460,14 +488,17 @@ function App() {
             className="wordmark"
             href="#"
             aria-label="Atwan home"
-            onClick={() => setExplore(false)}
+            onClick={(e) => {
+              e.preventDefault()
+              setExplore(true)
+            }}
           >
             <img
               src={night ? '/3TWAN-Night.svg' : '/3TWAN-Logo.svg'}
               alt="ع TWAN"
             />
           </a>
-          <span className="availability">Available for projects</span>
+
           <button
             className="switch"
             aria-label={night ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -478,15 +509,13 @@ function App() {
           >
             {night ? <Sun /> : <Moon />}
           </button>
-          <a href="#contact" className="topCta">
-            Let’s talk <ArrowUpRight />
-          </a>
+          <MoreMenu />
         </header>
         <main>
           <div className="intro">
             <div className="specialty">
               <span />
-              AI Engineer <i /> NLP Specialist
+              AI Engineer <i /> Natural Language Processing
             </div>
             <h1>
               Mohamed
@@ -498,30 +527,28 @@ function App() {
                 strokeWidth={0}
               />
             </h1>
-            <p>I build AI agents and speech systems that understand Arabic.</p>
+            <p>
+              I build AI agents and retrieval systems. My speech models
+              transcribe formal and Egyptian Arabic in noisy recordings.
+            </p>
           </div>
-          <Galaxy
-            night={night}
-            explore={explore}
-            onExplore={toggle}
-            covered={!!key}
-            paused={paused}
-          />
+          <div className="career">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d={paths.huawei} />
+            </svg>
+            <div>
+              <b>Huawei Cloud</b>
+              <span>Presales Cloud and AI Solution Architect</span>
+            </div>
+          </div>
           <div className="actions">
-            <a className="primary" href="#assistant" aria-keyshortcuts="/">
-              <Mic />
-              Talk to my AI
-              <span className="bars" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => (
-                  <b
-                    key={i}
-                    style={{
-                      height: [27, 52, 81, 44, 100, 66, 34, 65, 21][i] + '%',
-                      animationDelay: -i * 0.24 + 's',
-                    }}
-                  />
-                ))}
-              </span>
+            <a
+              className="primary"
+              onFocus={() => void loadContent().catch(() => {})}
+              onPointerEnter={() => void loadContent().catch(() => {})}
+              href="#contact"
+            >
+              Contact me <ArrowUpRight />
             </a>
             <a
               className="cv"
@@ -533,24 +560,21 @@ function App() {
               View CV <ArrowUpRight />
             </a>
           </div>
-          <div className="career">
-            <a href="#experience">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d={paths.huawei} />
-              </svg>
-              <div>
-                <b>Huawei Cloud</b>
-                <span>Presales Cloud &amp; AI Solution Architect</span>
-              </div>
-            </a>
-            <div className="credentials">
-              <a href="#certificates">
-                <Award />6 certifications
-              </a>
-              <i />
-              <a href="#experience">HCDG Organizer</a>
-            </div>
-          </div>
+          <Galaxy
+            night={night}
+            explore={explore}
+            onExplore={toggle}
+            covered={!!key}
+            paused={paused}
+          />
+          <a className="evidence" href="#projects/arabic-asr">
+            <Award />
+            <span>
+              Led the team that placed <strong>5th at MTC-AIC2</strong> for
+              Arabic speech recognition.
+            </span>
+            <ArrowUpRight />
+          </a>
         </main>
         <footer>
           <a href={profile.github} rel="noreferrer" target="_blank">
@@ -561,11 +585,9 @@ function App() {
             <Linkedin />
             LinkedIn <ArrowUpRight />
           </a>
-          <a className="email" href={'mailto:' + profile.email}>
-            <Mail />
-            Email <ArrowUpRight />
-          </a>
-          <CairoTime />
+          <span className="location">
+            <Globe2 /> New Cairo, Egypt
+          </span>
         </footer>
         <dialog
           ref={box}

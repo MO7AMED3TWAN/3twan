@@ -1098,3 +1098,236 @@ footer a svg:last-child {
     padding-inline: 0.8em;
   }
 }
+
+/* The first view exposes the work and keeps secondary destinations out of the orbit. */
+.top {
+  z-index: 6;
+}
+.moreMenu {
+  position: relative;
+}
+.moreMenu summary,
+.moreMenu a,
+.brainHint,
+.evidence,
+.career {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.moreMenu summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0 1.2em;
+  min-height: max(44px, 3em);
+  font-weight: bold;
+  border: 1px solid var(--hair);
+  border-radius: 3em;
+}
+.moreMenu summary::-webkit-details-marker {
+  display: none;
+}
+.moreMenu summary:hover,
+.moreMenu[open] summary {
+  color: var(--jade);
+  border-color: var(--jade);
+}
+.moreMenu[open] summary svg {
+  transform: rotate(180deg);
+}
+.moreMenu nav {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6em);
+  padding: 0.55em;
+  width: max-content;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 1.3em;
+  box-shadow: 0 20px 60px #0004;
+  animation: rise 0.24s both;
+}
+.moreMenu a {
+  min-height: 44px;
+  padding: 0.68em 0.9em;
+  border-radius: 0.9em;
+  font-weight: 700;
+}
+.moreMenu a:hover {
+  background: var(--tile);
+}
+.moreMenu a svg,
+.evidence svg,
+.brainHint {
+  color: var(--jade);
+}
+.night .visual {
+  mask-image: radial-gradient(
+    ellipse 42% 34% at 50% 49%,
+    black 68%,
+    transparent 100%
+  );
+}
+.galaxy {
+  isolation: isolate;
+}
+.night .galaxy {
+  mix-blend-mode: screen;
+}
+.brainHint {
+  pointer-events: none;
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  translate: -50%;
+  font-weight: bold;
+  font-size: clamp(13px, 1.14cqw, 22px);
+  white-space: nowrap;
+}
+.career > svg {
+  color: var(--accent);
+  width: 2.55em;
+  height: 2.55em;
+}
+.career span {
+  display: block;
+  color: var(--soft);
+  line-height: 1.38;
+}
+.evidence {
+  font-size: clamp(13px, 1.09cqw, 21px);
+  line-height: 1.44;
+  color: var(--soft);
+  animation: rise 0.75s both;
+}
+.evidence strong {
+  color: var(--ink);
+}
+.evidence:hover strong {
+  color: var(--jade);
+}
+.evidence > svg:first-child {
+  width: 1.62em;
+  height: 1.62em;
+  color: var(--accent);
+}
+.switch {
+  min-width: 44px;
+  min-height: 44px;
+}
+.satellite {
+  min-height: 44px;
+}
+footer a {
+  min-height: 44px;
+}
+@media (min-width: 901px) and (min-aspect-ratio: 6/5) and (min-height: 601px) {
+  .intro {
+    top: 16.5%;
+    width: 39%;
+  }
+  .specialty {
+    font-size: 1.01cqw;
+    letter-spacing: 0.115em;
+  }
+  h1 {
+    font-size: 7.08cqw;
+  }
+  .intro p {
+    width: 35.5cqw;
+    font-size: 1.49cqw;
+    margin-top: 1.48cqw;
+    text-wrap: pretty;
+  }
+  .career {
+    top: 61.5%;
+    font-size: 1.16cqw;
+  }
+  .actions {
+    top: 71.4%;
+    font-size: 1.28cqw;
+  }
+  .evidence {
+    position: absolute;
+    left: 5.25%;
+    top: 81.8%;
+    width: 34cqw;
+  }
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
+  .specialty {
+    font-size: clamp(10px, 2.52cqw, 16px);
+    letter-spacing: 0.08em;
+  }
+  .intro p {
+    width: 90%;
+  }
+  .career {
+    order: 0;
+    flex-direction: row;
+    margin: 1.3em auto 0.15em;
+    max-width: 90%;
+  }
+  .actions {
+    order: 0;
+    margin-top: 1.05em;
+  }
+  .galaxy {
+    order: 1;
+    margin: 1em auto 0.4em;
+  }
+  .evidence {
+    order: 2;
+    width: min(90%, 420px);
+    margin: 0 auto 1.35em;
+    font-size: clamp(13px, 3.55cqw, 17px);
+  }
+  .satellite.about {
+    --x: 19%;
+    --y: 20%;
+  }
+  .satellite.skills {
+    --x: 81%;
+    --y: 20%;
+  }
+  .satellite.projects {
+    --x: 79%;
+    --y: 78%;
+  }
+  .satellite.experience {
+    --x: 22%;
+    --y: 78%;
+  }
+  .satellite {
+    font-size: clamp(12px, 3.35cqw, 17px);
+  }
+  .tracks .lit {
+    opacity: 1 !important;
+  }
+  .tracks .lit path {
+    opacity: 1;
+  }
+  .night .visual {
+    mask-image: radial-gradient(
+      ellipse 50% 40% at 50% 50%,
+      black 65%,
+      transparent
+    );
+  }
+}
+@media (min-width: 901px) and (min-aspect-ratio: 6/5) and (min-height: 601px) {
+  .intro p {
+    font-size: 1.43cqw;
+    width: 36cqw;
+  }
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
+  .galaxy {
+    margin-top: 0.55em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading :is(.signature, .progress, .orbitDot, .toolSky svg) {
+    animation-play-state: paused;
+  }
+}
