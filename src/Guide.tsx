@@ -289,9 +289,9 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
   }
   const last = turns.at(-1)
   const state = listening ? 'Listening' : speaking ? 'Speaking' : 'Ready'
-  return <div className="atlas" data-state={state}>
-    <aside className="atlasStage">
-      <div className="atlasOrbit" aria-hidden="true">
+  return <div className="atwanGuide" data-state={state}>
+    <aside className="atwanGuideStage">
+      <div className="atwanGuideOrbit" aria-hidden="true">
         <svg viewBox="-150 -150 300 300">
           <circle r="137" strokeDasharray="1 6"/>
           <circle r="109" />
@@ -302,42 +302,42 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
         </svg>
         <div><img src="/about.jpg" alt="" /></div>
       </div>
-      <div className="atlasIdentity">
+      <div className="atwanGuideIdentity">
         <strong>Atwan</strong>
         <span>Mohamed Atwan’s digital assistant</span>
       </div>
-      <div className="atlasStatus" role="status">
+      <div className="atwanGuideStatus" role="status">
         <div aria-hidden="true">{Array.from({ length: 19 }, (_, i) =>
           <i key={i} style={{height: (4 + Math.sin(i * 1.86) ** 2 * 18 * Math.sin(i * Math.PI / 18)) + 'px', animationDelay: -i*.19 + 's'}} />
         )}</div>{state}
       </div>
     </aside>
-    <div className="atlasChat">
-      <div className="atlasBar">
+    <div className="atwanGuideChat">
+      <div className="atwanGuideBar">
         <span>English &amp; Arabic</span>
         {synth && <button aria-pressed={spoken} onClick={() => {
           stop()
           setSpoken(!spoken)
         }}>{spoken ? <Volume2/> : <VolumeX/>} Voice {spoken ? 'on' : 'off'}</button>}
       </div>
-      {!last ? <div className="atlasWelcome">
+      {!last ? <div className="atwanGuideWelcome">
         <h3>Where should we <em>start?</em></h3>
         <p>Ask me about Mohamed’s work, or pick a question.</p>
         {suggestions.map(([Icon, text]) => <button key={text} onClick={() => ask(text)}>
           <Icon/>{text}<ArrowUpRight/>
         </button>)}
-      </div> : <div className="atlasLog" ref={thread} role="log" aria-label="Conversation">
+      </div> : <div className="atwanGuideLog" ref={thread} role="log" aria-label="Conversation">
         {turns.map(({input, answer, arabic, target}, i) =>
           <div key={i}>
-            <p className="atlasUser" dir="auto">{input}</p>
+            <p className="atwanGuideUser" dir="auto">{input}</p>
             <b>Atwan</b>
             <p dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : 'en'}>{answer}</p>
             {target==='cv' && <a href={profile.resume} target="_blank" rel="noreferrer">View CV <ArrowUpRight/></a>}
             {target==='contact' && <a href={'mailto:' + profile.email}>Email Mohamed <ArrowUpRight/></a>}
           </div>)}
       </div>}
-      <div className="atlasDock">
-        <div className="atlasActions">
+      <div className="atwanGuideDock">
+        <div className="atwanGuideActions">
           {synth && <button disabled={listening} onClick={() => speaking ? stop() : speak(last?.answer ?? intro, last?.arabic)}>
             {speaking ? <Square/> : <Play/>}{speaking ? 'Stop audio' : last ? 'Replay answer' : 'Play intro'}
           </button>}

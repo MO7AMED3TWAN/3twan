@@ -1,16 +1,16 @@
-dialog:has(.atlas) {width:min(94vw,1320px)}
-.panel:has(.atlas) .panelHead {padding:clamp(12px,2vh,22px) 3vw}
-.panel:has(.atlas) h2 {font-size:clamp(21px,2vw,30px)}
-.panel:has(.atlas) :is(.sectionSymbol,.closePanel) {width:42px;height:42px}
-.panelBody:has(.atlas) {margin:0;padding:0}
-.atlas {
+dialog:has(.atwanGuide) {width:min(94vw,1320px)}
+.panel:has(.atwanGuide) .panelHead {padding:clamp(12px,2vh,22px) 3vw}
+.panel:has(.atwanGuide) h2 {font-size:clamp(21px,2vw,30px)}
+.panel:has(.atwanGuide) :is(.sectionSymbol,.closePanel) {width:42px;height:42px}
+.panelBody:has(.atwanGuide) {margin:0;padding:0}
+.atwanGuide {
   display:grid;
   grid-template-columns:39% minmax(0,1fr);
   min-height:min(70dvh,740px);
   font-size:clamp(16px,1.18vw,18px);
 }
-.atlasStage,.atlasChat {display:flex;flex-direction:column;justify-content:center;min-width:0}
-.atlasStage {
+.atwanGuideStage,.atwanGuideChat {display:flex;flex-direction:column;justify-content:center;min-width:0}
+.atwanGuideStage {
   align-items:center;
   text-align:center;
   padding:2em 1em;
@@ -19,86 +19,86 @@ dialog:has(.atlas) {width:min(94vw,1320px)}
     color-mix(in srgb,var(--paper),#00151b 12%);
   border-right:1px solid var(--line);
 }
-.atlasOrbit {position:relative;width:min(94%,43dvh,376px);aspect-ratio:1;flex:none}
-.atlasOrbit svg {width:100%;height:100%;fill:none;stroke:var(--jade);stroke-opacity:.46;stroke-width:.8}
-.atlasOrbit>div {
+.atwanGuideOrbit {position:relative;width:min(94%,43dvh,376px);aspect-ratio:1;flex:none}
+.atwanGuideOrbit svg {width:100%;height:100%;fill:none;stroke:var(--jade);stroke-opacity:.46;stroke-width:.8}
+.atwanGuideOrbit>div {
   position:absolute;inset:18%;overflow:hidden;border-radius:50%;
   border:2px solid var(--jade);box-shadow:0 0 42px #58f7dc3d;
 }
-.atlasOrbit img {width:115%;max-width:none;transform:translate(-12%,-3%);filter:saturate(.75)}
-.atlasIdentity strong {font-size:2.4em;letter-spacing:-.05em;line-height:1.2;display:block}
-.atlasIdentity span {color:var(--soft);font-size:.92em}
-.atlasStatus,.atlasStatus div,.atlasChat button,.atlasChat a,.atlasChat form,.atlasBar,.atlasActions {
+.atwanGuideOrbit img {width:115%;max-width:none;transform:translate(-12%,-3%);filter:saturate(.75)}
+.atwanGuideIdentity strong {font-size:2.4em;letter-spacing:-.05em;line-height:1.2;display:block}
+.atwanGuideIdentity span {color:var(--soft);font-size:.92em}
+.atwanGuideStatus,.atwanGuideStatus div,.atwanGuideChat button,.atwanGuideChat a,.atwanGuideChat form,.atwanGuideBar,.atwanGuideActions {
   display:flex;align-items:center;gap:.55em;
 }
-.atlasStatus {margin-top:1.5em;color:var(--jade);font-size:.84em;font-weight:700}
-.atlasStatus div {gap:3px;height:25px}
-.atlasStatus i {width:3px;background:currentColor;border-radius:3px}
+.atwanGuideStatus {margin-top:1.5em;color:var(--jade);font-size:.84em;font-weight:700}
+.atwanGuideStatus div {gap:3px;height:25px}
+.atwanGuideStatus i {width:3px;background:currentColor;border-radius:3px}
 @media (prefers-reduced-motion:no-preference) {
-  .atlas:not([data-state="Ready"]) i {animation:atlasWave .49s ease-in-out infinite alternate}
-  .atlas:not([data-state="Ready"]) .atlasOrbit svg {animation:atlasSpin 28s linear infinite}
+  .atwanGuide:not([data-state="Ready"]) i {animation:atwanGuideWave .49s ease-in-out infinite alternate}
+  .atwanGuide:not([data-state="Ready"]) .atwanGuideOrbit svg {animation:atwanGuideSpin 28s linear infinite}
 }
-@keyframes atlasWave {from{transform:scaleY(.28)}to{transform:scaleY(1.3)}}
-@keyframes atlasSpin {to{transform:rotate(360deg)}}
-.atlasChat {padding:clamp(20px,3.8vh,44px) clamp(22px,4vw,70px);gap:1.2em;justify-content:space-between}
-.atlasChat svg {width:1.22em;height:1.22em;flex:none}
-.atlasBar,.atlasActions {justify-content:space-between;flex-wrap:wrap;font-size:.84em;font-weight:700}
-.atlasBar span {color:var(--jade);letter-spacing:.09em;text-transform:uppercase;font-size:.88em}
-.atlasBar button,.atlasActions button {min-height:38px;color:var(--soft)}
-.atlasBar button {border:1px solid var(--line);border-radius:24px;padding:0 1em}
-.atlasChat button:hover,.atlasBar button[aria-pressed=true],.atlasChat a {color:var(--jade)}
-.atlasWelcome h3 {font-size:clamp(29px,3.05vw,47px);text-wrap:initial}
-.atlasWelcome em {font-family:Fraunces,serif;font-weight:400;color:var(--accent)}
-.atlasWelcome p {margin:.5em 0 1.45em;color:var(--soft)}
-.atlasWelcome button {
+@keyframes atwanGuideWave {from{transform:scaleY(.28)}to{transform:scaleY(1.3)}}
+@keyframes atwanGuideSpin {to{transform:rotate(360deg)}}
+.atwanGuideChat {padding:clamp(20px,3.8vh,44px) clamp(22px,4vw,70px);gap:1.2em;justify-content:space-between}
+.atwanGuideChat svg {width:1.22em;height:1.22em;flex:none}
+.atwanGuideBar,.atwanGuideActions {justify-content:space-between;flex-wrap:wrap;font-size:.84em;font-weight:700}
+.atwanGuideBar span {color:var(--jade);letter-spacing:.09em;text-transform:uppercase;font-size:.88em}
+.atwanGuideBar button,.atwanGuideActions button {min-height:38px;color:var(--soft)}
+.atwanGuideBar button {border:1px solid var(--line);border-radius:24px;padding:0 1em}
+.atwanGuideChat button:hover,.atwanGuideBar button[aria-pressed=true],.atwanGuideChat a {color:var(--jade)}
+.atwanGuideWelcome h3 {font-size:clamp(29px,3.05vw,47px);text-wrap:initial}
+.atwanGuideWelcome em {font-family:Fraunces,serif;font-weight:400;color:var(--accent)}
+.atwanGuideWelcome p {margin:.5em 0 1.45em;color:var(--soft)}
+.atwanGuideWelcome button {
   text-align:left;width:100%;padding:.88em 1em;margin-top:.62em;gap:.85em;
   border-radius:15px;border:1px solid var(--line);font-size:.94em;
   background:color-mix(in srgb,var(--tile) 60%,transparent);
 }
-.atlasWelcome button svg {color:var(--jade)}
-.atlasWelcome button svg:last-child {margin-left:auto;color:var(--soft)}
-.atlasWelcome button:hover {border-color:var(--jade);background:var(--wash)}
-.atlasChat form {border:1px solid var(--hair);padding:.55em;background:var(--tile);border-radius:22px;gap:.35em}
-.atlasChat form:focus-within {border-color:var(--jade)}
-.atlasChat form :is(input,select) {margin:0;border:0;background:transparent;padding:.42em;box-shadow:none}
-.atlasChat form select {width:auto;font-size:14px;padding:.3em}
-.atlasChat form option {background:var(--paper)}
-.atlasChat form button {width:44px;height:44px;justify-content:center;border-radius:50%;background:var(--wash);color:var(--jade);flex:none}
-.atlasChat form button:last-child,.atlasChat form button[aria-pressed=true] {color:var(--lit);background:var(--jade)}
-.atlasDock p {font-size:.74em;color:var(--soft);margin-top:.7em}
-.atlasDock p[role=status] {color:var(--accent);font-size:.9em}
-.atlasLog {overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;max-height:clamp(180px,39dvh,405px);padding-right:10px;flex:1 0 auto}
-.atlasLog b,.atlasLog a {font-size:.84em;color:var(--jade)}
-.atlasLog a {width:fit-content;margin-top:.6em}
-.atlasLog p {color:var(--ink);white-space:pre-wrap}
-.atlasLog .atlasUser {background:var(--tile);border-radius:18px 18px 3px 18px;padding:.65em 1em;margin:1.2em 0 .65em auto;width:fit-content;max-width:90%}
-.atlasLog>div:first-child .atlasUser {margin-top:0}
+.atwanGuideWelcome button svg {color:var(--jade)}
+.atwanGuideWelcome button svg:last-child {margin-left:auto;color:var(--soft)}
+.atwanGuideWelcome button:hover {border-color:var(--jade);background:var(--wash)}
+.atwanGuideChat form {border:1px solid var(--hair);padding:.55em;background:var(--tile);border-radius:22px;gap:.35em}
+.atwanGuideChat form:focus-within {border-color:var(--jade)}
+.atwanGuideChat form :is(input,select) {margin:0;border:0;background:transparent;padding:.42em;box-shadow:none}
+.atwanGuideChat form select {width:auto;font-size:14px;padding:.3em}
+.atwanGuideChat form option {background:var(--paper)}
+.atwanGuideChat form button {width:44px;height:44px;justify-content:center;border-radius:50%;background:var(--wash);color:var(--jade);flex:none}
+.atwanGuideChat form button:last-child,.atwanGuideChat form button[aria-pressed=true] {color:var(--lit);background:var(--jade)}
+.atwanGuideDock p {font-size:.74em;color:var(--soft);margin-top:.7em}
+.atwanGuideDock p[role=status] {color:var(--accent);font-size:.9em}
+.atwanGuideLog {overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;max-height:clamp(180px,39dvh,405px);padding-right:10px;flex:1 0 auto}
+.atwanGuideLog b,.atwanGuideLog a {font-size:.84em;color:var(--jade)}
+.atwanGuideLog a {width:fit-content;margin-top:.6em}
+.atwanGuideLog p {color:var(--ink);white-space:pre-wrap}
+.atwanGuideLog .atwanGuideUser {background:var(--tile);border-radius:18px 18px 3px 18px;padding:.65em 1em;margin:1.2em 0 .65em auto;width:fit-content;max-width:90%}
+.atwanGuideLog>div:first-child .atwanGuideUser {margin-top:0}
 @media(max-width:820px) {
-  .atlas {display:flex;flex-direction:column;min-height:0}
-  .atlasStage {flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 4vw;text-align:left;border-right:none;border-bottom:1px solid var(--line)}
-  .atlasOrbit {width:88px;margin:-6px}
-  .atlasIdentity strong {font-size:1.45em}
-  .atlasIdentity span,.atlasStatus {font-size:12px}
-  .atlasStatus {margin:0 0 0 auto;flex-direction:column;gap:0}
-  .atlasStatus i:nth-child(even) {display:none}
-  .atlasChat {padding:14px 4vw;gap:14px}
-  .atlasWelcome button {font-size:14px;padding:10px;gap:9px}
-  .atlasWelcome p {font-size:14px;margin-bottom:12px}
-  .atlasChat form {gap:2px;padding:5px}
-  .atlasChat form button {width:40px;height:40px}
-  .atlasLog {max-height:clamp(145px,calc(85dvh - 420px),460px)}
-  .atlasBar {font-size:13px}
+  .atwanGuide {display:flex;flex-direction:column;min-height:0}
+  .atwanGuideStage {flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 4vw;text-align:left;border-right:none;border-bottom:1px solid var(--line)}
+  .atwanGuideOrbit {width:88px;margin:-6px}
+  .atwanGuideIdentity strong {font-size:1.45em}
+  .atwanGuideIdentity span,.atwanGuideStatus {font-size:12px}
+  .atwanGuideStatus {margin:0 0 0 auto;flex-direction:column;gap:0}
+  .atwanGuideStatus i:nth-child(even) {display:none}
+  .atwanGuideChat {padding:14px 4vw;gap:14px}
+  .atwanGuideWelcome button {font-size:14px;padding:10px;gap:9px}
+  .atwanGuideWelcome p {font-size:14px;margin-bottom:12px}
+  .atwanGuideChat form {gap:2px;padding:5px}
+  .atwanGuideChat form button {width:40px;height:40px}
+  .atwanGuideLog {max-height:clamp(145px,calc(85dvh - 420px),460px)}
+  .atwanGuideBar {font-size:13px}
 }
 @media(max-height:700px) and (max-width:820px) {
-  .atlasStage {padding-block:6px}
-  .atlasOrbit {width:64px}
-  .atlasChat {gap:8px;padding-block:9px}
-  .atlasWelcome p {display:none}
-  .atlasWelcome h3 {font-size:23px}
+  .atwanGuideStage {padding-block:6px}
+  .atwanGuideOrbit {width:64px}
+  .atwanGuideChat {gap:8px;padding-block:9px}
+  .atwanGuideWelcome p {display:none}
+  .atwanGuideWelcome h3 {font-size:23px}
 }
-.atlasChat form select {flex:0 0 52px;width:52px;padding-inline:3px;min-height:40px}
+.atwanGuideChat form select {flex:0 0 52px;width:52px;padding-inline:3px;min-height:40px}
 @media(max-height:700px) and (max-width:820px) {
-  .atlasWelcome button {padding-block:6px;margin-top:5px}
-  .atlasStage {line-height:1.25}
-  .atlasDock p {margin-top:4px}
+  .atwanGuideWelcome button {padding-block:6px;margin-top:5px}
+  .atwanGuideStage {line-height:1.25}
+  .atwanGuideDock p {margin-top:4px}
 }
