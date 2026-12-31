@@ -1,4 +1,4 @@
-export { profile } from './profile'
+export { profile } from './profile.js'
 export const experience = [
   {
     role: 'Presales Cloud and AI Solution Architect',

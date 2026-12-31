@@ -102,3 +102,26 @@ dialog:has(.atwanGuide) {width:min(94vw,1320px)}
   .atwanGuideStage {line-height:1.25}
   .atwanGuideDock p {margin-top:4px}
 }
+.atwanGuideChat {gap:clamp(10px,1.8vh,22px);padding-block:clamp(15px,2.4vh,30px)}
+.atwanGuideChat form input {flex:1;min-width:0;width:0}
+.atwanGuideLog {overflow-wrap:anywhere;flex:1 1 270px;min-height:145px}
+.atwanGuideChat button:disabled {opacity:.55;cursor:default}
+.agentConsent,.agentVoice {display:flex;align-items:center;gap:.8em;color:var(--soft);font-size:.82em;line-height:1.45}
+.agentConsent {align-items:flex-start;cursor:pointer;margin-block:.6em}
+.atwanGuideChat .agentConsent input {width:18px;height:18px;flex:none;accent-color:var(--jade);margin:2px 0}
+.agentVoice {margin:.3em 0 .7em;flex-wrap:wrap}
+.agentVoice button:first-child {padding:.78em 1.15em;border-radius:32px;background:var(--jade);color:var(--lit);font-weight:700;font-size:1.12em}
+.agentVoice button[aria-pressed=true] {background:var(--accent)}
+.agentVoice select {color:var(--ink);background:var(--paper);width:auto;border:1px solid var(--hair);border-radius:16px;padding:.55em}
+.agentDisconnect {font-size:.78em;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:820px){
+.atwanGuideLog {flex-basis:clamp(150px,calc(85dvh - 480px),360px)}
+.agentVoice span {font-size:12px}
+.agentConsent {font-size:13px}
+.atwanGuideWelcome button {padding-block:8px}
+}
+.agentConsent {border:1px solid var(--hair);padding:.7em .8em;border-radius:14px;background:var(--tile);color:var(--ink)}
+@media(max-width:820px) and (max-height:900px){
+ .atwanGuideChat:has(.agentConsent) .atwanGuideWelcome button:nth-of-type(n+2) {display:none}
+ .atwanGuideChat:has(.agentConsent) .atwanGuideWelcome p {display:none}
+}

@@ -1,7 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUp, Mic, Volume2, Square, VolumeX, ArrowUpRight, GraduationCap, AudioLines, Cloud, RotateCcw, Play } from 'lucide-react'
+import {
+  ArrowUp,
+  Mic,
+  Volume2,
+  Square,
+  VolumeX,
+  ArrowUpRight,
+  GraduationCap,
+  AudioLines,
+  Cloud,
+  RotateCcw,
+  Play,
+} from 'lucide-react'
 import { profile, experience, services } from './portfolio'
 import './Guide.css'
+import { record } from './agentAudio'
 import { skillGroups } from './skillsData'
 
 interface Dictation {
@@ -19,7 +32,7 @@ type SpeechWindow = Window & {
 const recognition =
   (window as SpeechWindow).SpeechRecognition ??
   (window as SpeechWindow).webkitSpeechRecognition
-// Deterministic preview. Only navigate to known portfolio sections and slugs.
+// Local fallback. Only navigate to known portfolio sections and slugs.
 function lookup(input: string, ar: boolean) {
   const words = input.toLowerCase().replace(/[أإآ]/g, 'ا')
   const t = (en: string, arabic: string) => (ar ? arabic : en)
@@ -27,17 +40,26 @@ function lookup(input: string, ar: boolean) {
     [
       /who are you|your name|what can you do|انت مين|مين انت|اسمك|بتعمل ايه/,
       '',
-      t(intro, 'أنا عطوان، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.'),
+      t(
+        intro,
+        'أنا عطوان، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.',
+      ),
     ],
     [
       /education|university|degree|جامعة|جامعه|دراس|درس/,
       'about',
-      t('Mohamed earned a degree in Artificial Intelligence at Kafr Elsheikh University. His graduation project focused on retrieving and explaining authenticated hadiths.', 'محمد درس الذكاء الاصطناعي في جامعة كفر الشيخ. مشروع تخرجه كان مساعد لاسترجاع الأحاديث الصحيحة وشرحها.'),
+      t(
+        'Mohamed earned a degree in Artificial Intelligence at Kafr Elsheikh University. His graduation project focused on retrieving and explaining authenticated hadiths.',
+        'محمد درس الذكاء الاصطناعي في جامعة كفر الشيخ. مشروع تخرجه كان مساعد لاسترجاع الأحاديث الصحيحة وشرحها.',
+      ),
     ],
     [
       /award|competition|spark|مسابق|انجاز/,
       'about',
-      t('Mohamed led teams to fifth place at MTC-AIC2 for Arabic speech recognition and the top eight at Huawei Spark Infinity North Africa for a supply chain solution.', 'محمد قاد فريق للمركز الخامس في مسابقة التعرّف على الكلام العربي، وفريق تاني ضمن أفضل ٨ في مسابقة هواوي لشمال أفريقيا بحل لسلاسل الإمداد.'),
+      t(
+        'Mohamed led teams to fifth place at MTC-AIC2 for Arabic speech recognition and the top eight at Huawei Spark Infinity North Africa for a supply chain solution.',
+        'محمد قاد فريق للمركز الخامس في مسابقة التعرّف على الكلام العربي، وفريق تاني ضمن أفضل ٨ في مسابقة هواوي لشمال أفريقيا بحل لسلاسل الإمداد.',
+      ),
     ],
     [
       /hadith|graduation|تخرج|حديث|احاديث|qwen|\brag\b/,
@@ -105,7 +127,9 @@ function lookup(input: string, ar: boolean) {
       /experience|career|current role|huawei|job|where does|work at|خبر|هواوي|هواوى|وظيف|بيشتغل فين|شغال فين/,
       'experience',
       t(
-        'Mohamed works as a ' + experience[0].role + ' at Huawei Cloud in Egypt. He helps enterprise teams plan cloud infrastructure for language models and test their ideas through proofs of concept.',
+        'Mohamed works as a ' +
+          experience[0].role +
+          ' at Huawei Cloud in Egypt. He helps enterprise teams plan cloud infrastructure for language models and test their ideas through proofs of concept.',
         'محمد شغال في فريق مصر بهواوي كلاود من أكتوبر ٢٠٢٦ كمهندس حلول سحابية وذكاء اصطناعي لمرحلة ما قبل البيع.',
       ),
     ],
@@ -142,18 +166,28 @@ function lookup(input: string, ar: boolean) {
       ),
     ],
   ]
-  const match = topics.find(([test], index) => index < topics.length - 1 && test.test(words))
+  const match = topics.find(
+    ([test], index) => index < topics.length - 1 && test.test(words),
+  )
   if (match) return { target: match[1], answer: match[2] }
   const skill = skillGroups
     .flatMap((c) => c.items)
-    .find(([name]) => (' ' + words.replace(/[?!،؟.,]/g, ' ') + ' ').includes(' ' + name.toLowerCase() + ' '))
+    .find(([name]) =>
+      (' ' + words.replace(/[?!،؟.,]/g, ' ') + ' ').includes(
+        ' ' + name.toLowerCase() + ' ',
+      ),
+    )
   if (skill)
     return {
       target: 'skills',
-      answer: t("Mohamed’s CV lists " + skill[0] + " among his skills.", skill[0] + ' من أدوات محمد.'),
+      answer: t(
+        'Mohamed’s CV lists ' + skill[0] + ' among his skills.',
+        skill[0] + ' من أدوات محمد.',
+      ),
     }
   const introTopic = topics[topics.length - 1]
-  if (introTopic[0].test(words)) return { target: introTopic[1], answer: introTopic[2] }
+  if (introTopic[0].test(words))
+    return { target: introTopic[1], answer: introTopic[2] }
   return {
     target: '',
     answer: t(
@@ -167,6 +201,7 @@ export type Turn = {
   answer: string
   target: string
   arabic: boolean
+  cloud?: boolean
 }
 // Keep context across hash navigation only. No chat data is persisted.
 export type ChatProps = {
@@ -174,105 +209,317 @@ export type ChatProps = {
   setTurns: (turns: Turn[]) => void
   greet: React.RefObject<boolean>
 }
-const intro = "Hi, I’m Atwan, Mohamed’s digital assistant. Ask me about his work in English or Arabic."
+const intro =
+  'Hi, I’m Atwan, Mohamed’s digital assistant. Ask me about his work in English or Arabic.'
 const suggestions = [
-  [Cloud, "What does Mohamed do at Huawei Cloud?"],
-  [AudioLines, "How does his Arabic speech project work?"],
-  [GraduationCap, "What did he build for his graduation project?"],
+  [Cloud, 'What does Mohamed do at Huawei Cloud?'],
+  [AudioLines, 'How does his Arabic speech project work?'],
+  [GraduationCap, 'What did he build for his graduation project?'],
 ] as const
 const synth = window.speechSynthesis
+const canRecord =
+  typeof MediaRecorder !== 'undefined' &&
+  !!navigator.mediaDevices?.getUserMedia &&
+  typeof AudioContext !== 'undefined'
+const labels: Record<string, string> = {
+  about: 'About Mohamed',
+  experience: 'Experience',
+  certificates: 'Huawei certifications',
+  services: 'Services',
+  projects: 'Projects',
+  skills: 'Skills',
+  blog: 'Blog',
+  testimonials: 'Testimonials',
+  contact: 'Contact Mohamed',
+}
 export default function Guide({ turns, setTurns, greet }: ChatProps) {
   const [query, setQuery] = useState('')
+  const [pending, setPending] = useState('')
+  const [loadingVoice, setLoadingVoice] = useState(false)
+  const [available, setAvailable] = useState(false)
+  const [approved, setApproved] = useState(false)
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
-  const [spoken, setSpoken] = useState(!!synth)
-  const [voiceLang, setVoiceLang] = useState(turns.at(-1)?.arabic ? 'ar-EG' : 'en-US')
+  const [spoken, setSpoken] = useState(true)
+  const [voiceLang, setVoiceLang] = useState(
+    turns.at(-1)?.arabic ? 'ar-EG' : 'en-US',
+  )
   const [warning, setWarning] = useState('')
+  const [until, setUntil] = useState(0)
   const mic = useRef<Dictation | null>(null)
+  const recorder = useRef<ReturnType<typeof record> | null>(null)
   const voice = useRef<SpeechSynthesisUtterance | null>(null)
+  const player = useRef<HTMLAudioElement | null>(null)
+  const clip = useRef('')
+  const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
+  const online = available && approved && !until
+  const activeMic = online && canRecord
   const stop = useCallback(() => {
+    if (player.current) {
+      player.current.pause()
+      player.current = null
+    }
     if (voice.current) {
       voice.current = null
-      synth.cancel()
+      synth?.cancel()
     }
     setSpeaking(false)
   }, [])
-  const speak = useCallback((text: string, arabic = false) => {
-    if (!synth) return
+  const speak = useCallback(
+    (text: string, arabic = false, data = '') => {
+      stop()
+      function local() {
+        if (!synth) {
+          setWarning('Voice unavailable. The answer is here in chat.')
+          return
+        }
+        const line = new SpeechSynthesisUtterance(text)
+        line.lang = arabic ? 'ar-EG' : 'en-US'
+        voice.current = line
+        line.onstart = () => {
+          if (voice.current === line) setSpeaking(true)
+        }
+        line.onend = () => {
+          if (voice.current === line) {
+            voice.current = null
+            setSpeaking(false)
+          }
+        }
+        line.onerror = () => {
+          if (voice.current === line) {
+            setSpeaking(false)
+            if (text !== intro)
+              setWarning('Audio unavailable. Read the answer in chat.')
+          }
+        }
+        synth.speak(line)
+      }
+      if (!data) return local()
+      const sound = new Audio('data:audio/wav;base64,' + data)
+      player.current = sound
+      sound.onended = () => {
+        if (player.current === sound) {
+          player.current = null
+          setSpeaking(false)
+        }
+      }
+      sound.onplaying = () => {
+        if (player.current === sound) setSpeaking(true)
+      }
+      void sound.play().catch(() => {
+        if (player.current === sound) {
+          player.current = null
+          local()
+        }
+      })
+    },
+    [stop],
+  )
+  function cancelMic() {
+    const audio = mic.current
+    mic.current = null
+    audio?.abort()
+    recorder.current?.abort()
+    recorder.current = null
+    setListening(false)
+  }
+  function reset() {
+    request.current?.abort()
+    request.current = null
+    cancelMic()
     stop()
+    clip.current = ''
+    setTurns([])
     setWarning('')
-    const line = new SpeechSynthesisUtterance(text)
-    line.lang = arabic ? 'ar-EG' : 'en-US'
-    voice.current = line
-    line.onstart = () => { if (voice.current === line) setSpeaking(true) }
-    line.onend = () => {
-      if (voice.current !== line) return
-      voice.current = null
-      setSpeaking(false)
-    }
-    line.onerror = () => {
-      if (voice.current !== line) return
-      voice.current = null
-      setSpeaking(false)
-      setWarning('Audio unavailable. You can still chat by text.')
-    }
-    synth.speak(line)
-  }, [stop])
+    setQuery('')
+    setPending('')
+    setLoadingVoice(false)
+  }
   useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/atwan', { signal: controller.signal, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!controller.signal.aborted) setAvailable(data.enabled === true)
+      })
+      .catch(() => {})
     const timer = window.setTimeout(() => {
       if (greet.current) speak(intro)
       greet.current = false
     }, 0)
     return () => {
+      controller.abort()
       clearTimeout(timer)
+      request.current?.abort()
+      request.current = null
       const current = mic.current
       mic.current = null
       current?.abort()
+      recorder.current?.abort()
+      if (player.current) {
+        player.current.pause()
+        player.current = null
+      }
       if (voice.current) {
         voice.current = null
-        synth.cancel()
+        synth?.cancel()
       }
     }
   }, [greet, speak])
   useEffect(() => {
+    if (!until) return
+    const timer = setTimeout(
+      () => {
+        setUntil(0)
+        setWarning('')
+      },
+      Math.max(0, until - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [until])
+  useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight
-  }, [turns])
-  function cancelMic() {
-    const audio = mic.current
-    mic.current = null
-    audio?.abort()
-    setListening(false)
-  }
-  function ask(raw: string) {
+  }, [turns, pending])
+  async function ask(raw: string, audio?: string) {
     const input = raw.trim()
-    if (!input) return
+    if ((!input && !audio) || request.current) return
     cancelMic()
     stop()
-    const arabic = /\p{Script=Arabic}/u.test(input)
-    const reply = lookup(input, arabic)
-    setTurns([...turns.slice(-19), { input, ...reply, arabic }])
-    setQuery('')
-    setVoiceLang(arabic ? 'ar-EG' : 'en-US')
     setWarning('')
-    if (spoken) speak(reply.answer, arabic)
+    clip.current = ''
+    setQuery('')
+    function add(q: string, answer: string, target: string, cloud: boolean) {
+      const arabic = /\p{Script=Arabic}/u.test(answer)
+      setTurns([
+        ...turns.slice(-19),
+        { input: q, answer, target, arabic, cloud },
+      ])
+      setVoiceLang(arabic ? 'ar-EG' : 'en-US')
+      setPending('')
+    }
+    function fallback() {
+      if (!input) return
+      const reply = lookup(input, /\p{Script=Arabic}/u.test(input))
+      add(input, reply.answer, reply.target, false)
+      if (spoken && !approved)
+        speak(reply.answer, /\p{Script=Arabic}/u.test(input))
+    }
+    if (!online) return fallback()
+    const controller = new AbortController()
+    request.current = controller
+    setPending(input || 'Voice message')
+    const timeout = setTimeout(() => controller.abort(), 30000)
+    let answered = false
+    try {
+      const res = await fetch('/api/atwan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          question: input,
+          audio,
+          consent: true,
+          voice: spoken,
+          history: turns
+            .filter((t) => t.cloud)
+            .slice(-3)
+            .map((t) => t.input + ' → ' + t.answer),
+        }),
+      })
+      const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader()
+      if (!reader) throw Error()
+      let buffer = ''
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (request.current !== controller) return
+        buffer += value || ''
+        const lines = buffer.split('\n')
+        buffer = done ? '' : lines.pop()!
+        for (const line of lines.filter(Boolean)) {
+          const part = JSON.parse(line)
+          if (part.error) {
+            if (!answered && part.retryAfter)
+              setUntil(Date.now() + part.retryAfter * 1000)
+            const note =
+              part.error === 'LIMIT'
+                ? 'Limit reached. Retry in ' + part.retryAfter + 's.'
+                : part.error === 'UNCLEAR'
+                  ? 'I couldn’t hear that.'
+                  : 'Gemini unavailable.'
+            setWarning(
+              (answered
+                ? 'Voice unavailable. Answer shown in chat.'
+                : note +
+                  (audio
+                    ? ' Please type your question.'
+                    : ' Using profile search.')) +
+                (part.id ? ' · ' + part.id : ''),
+            )
+            if (!answered) fallback()
+            return
+          }
+          if (part.answer && !answered) {
+            add(input || part.transcript, part.answer, part.target, true)
+            answered = true
+            setLoadingVoice(spoken)
+          }
+          if (part.audio && answered && spoken) {
+            clip.current = part.audio
+            speak('', false, part.audio)
+          }
+        }
+        if (done) break
+      }
+      if (!answered || (spoken && !clip.current)) throw Error()
+    } catch {
+      if (request.current !== controller) return
+      setWarning(
+        answered
+          ? 'Audio unavailable. Answer shown in chat.'
+          : audio
+            ? 'Voice unavailable. Please type your question.'
+            : 'Connection unavailable. Using profile search.',
+      )
+      if (!answered) fallback()
+    } finally {
+      clearTimeout(timeout)
+      if (request.current === controller) {
+        request.current = null
+        setPending('')
+        setLoadingVoice(false)
+      }
+    }
   }
   function dictate() {
-    if (!recognition) return
-    if (listening) return cancelMic()
+    if (listening) {
+      if (recorder.current) recorder.current.finish()
+      else cancelMic()
+      return
+    }
     stop()
     setWarning('')
+    setListening(true)
+    function failed() {
+      cancelMic()
+      setWarning('Microphone unavailable. Type your question instead.')
+    }
+    if (activeMic) {
+      recorder.current = record((data) => {
+        recorder.current = null
+        void ask('', data)
+      }, failed)
+      return
+    }
+    if (!recognition) return failed()
     const audio = new recognition()
     mic.current = audio
     audio.lang = voiceLang
     audio.onresult = (e) => {
-      if (mic.current === audio) ask(e.results[0][0].transcript)
+      if (mic.current === audio) void ask(e.results[0][0].transcript)
     }
     audio.onerror = () => {
-      if (mic.current === audio) {
-        cancelMic()
-        setWarning('Voice unavailable. Type your question instead.')
-      }
+      if (mic.current === audio) failed()
     }
     audio.onend = () => {
       if (mic.current === audio) {
@@ -281,88 +528,263 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
       }
     }
     try {
-      setListening(true)
       audio.start()
     } catch {
-      audio.onerror()
+      failed()
     }
   }
   const last = turns.at(-1)
-  const state = listening ? 'Listening' : speaking ? 'Speaking' : 'Ready'
-  return <div className="atwanGuide" data-state={state}>
-    <aside className="atwanGuideStage">
-      <div className="atwanGuideOrbit" aria-hidden="true">
-        <svg viewBox="-150 -150 300 300">
-          <circle r="137" strokeDasharray="1 6"/>
-          <circle r="109" />
-          <ellipse rx="146" ry="76" transform="rotate(-32)" />
-          <ellipse rx="146" ry="76" transform="rotate(32)" opacity=".42"/>
-          <circle r="122" stroke="var(--accent)" strokeDasharray="66 317" transform="rotate(-65)" />
-          <g fill="var(--accent)" stroke="none"><circle cx="124" cy="-77" r="3"/><circle cx="-124" cy="77" r="3"/></g>
-        </svg>
-        <div><img src="/about.jpg" alt="" /></div>
-      </div>
-      <div className="atwanGuideIdentity">
-        <strong>Atwan</strong>
-        <span>Mohamed Atwan’s digital assistant</span>
-      </div>
-      <div className="atwanGuideStatus" role="status">
-        <div aria-hidden="true">{Array.from({ length: 19 }, (_, i) =>
-          <i key={i} style={{height: (4 + Math.sin(i * 1.86) ** 2 * 18 * Math.sin(i * Math.PI / 18)) + 'px', animationDelay: -i*.19 + 's'}} />
-        )}</div>{state}
-      </div>
-    </aside>
-    <div className="atwanGuideChat">
-      <div className="atwanGuideBar">
-        <span>English &amp; Arabic</span>
-        {synth && <button aria-pressed={spoken} onClick={() => {
-          stop()
-          setSpoken(!spoken)
-        }}>{spoken ? <Volume2/> : <VolumeX/>} Voice {spoken ? 'on' : 'off'}</button>}
-      </div>
-      {!last ? <div className="atwanGuideWelcome">
-        <h3>Where should we <em>start?</em></h3>
-        <p>Ask me about Mohamed’s work, or pick a question.</p>
-        {suggestions.map(([Icon, text]) => <button key={text} onClick={() => ask(text)}>
-          <Icon/>{text}<ArrowUpRight/>
-        </button>)}
-      </div> : <div className="atwanGuideLog" ref={thread} role="log" aria-label="Conversation">
-        {turns.map(({input, answer, arabic, target}, i) =>
-          <div key={i}>
-            <p className="atwanGuideUser" dir="auto">{input}</p>
-            <b>Atwan</b>
-            <p dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : 'en'}>{answer}</p>
-            {target==='cv' && <a href={profile.resume} target="_blank" rel="noreferrer">View CV <ArrowUpRight/></a>}
-            {target==='contact' && <a href={'mailto:' + profile.email}>Email Mohamed <ArrowUpRight/></a>}
-          </div>)}
-      </div>}
-      <div className="atwanGuideDock">
-        <div className="atwanGuideActions">
-          {synth && <button disabled={listening} onClick={() => speaking ? stop() : speak(last?.answer ?? intro, last?.arabic)}>
-            {speaking ? <Square/> : <Play/>}{speaking ? 'Stop audio' : last ? 'Replay answer' : 'Play intro'}
-          </button>}
-          {last && <button onClick={() => {
-            cancelMic()
-            stop()
-            setTurns([])
-            setQuery('')
-            setWarning('')
-          }}><RotateCcw/>New chat</button>}
+  const busy = !!pending || loadingVoice
+  const state = listening
+    ? 'Listening'
+    : pending
+      ? 'Thinking'
+      : loadingVoice
+        ? 'Voicing'
+        : speaking
+          ? 'Speaking'
+          : 'Ready'
+  return (
+    <div className="atwanGuide" data-state={state}>
+      <aside className="atwanGuideStage">
+        <div className="atwanGuideOrbit" aria-hidden="true">
+          <svg viewBox="-150 -150 300 300">
+            <circle r="137" strokeDasharray="1 6" />
+            <circle r="109" />
+            <ellipse rx="146" ry="76" transform="rotate(-32)" />
+            <ellipse rx="146" ry="76" transform="rotate(32)" opacity=".42" />
+            <circle
+              r="122"
+              stroke="var(--accent)"
+              strokeDasharray="66 317"
+              transform="rotate(-65)"
+            />
+            <g fill="var(--accent)" stroke="none">
+              <circle cx="124" cy="-77" r="3" />
+              <circle cx="-124" cy="77" r="3" />
+            </g>
+          </svg>
+          <div>
+            <img src="/about.jpg" alt="" />
+          </div>
         </div>
-        <form onSubmit={e => {e.preventDefault();ask(query)}}>
-          <input dir="auto" aria-label="Question" placeholder={listening ? 'Listening…' : 'Ask Atwan…'} value={query} onChange={e => setQuery(e.target.value)} maxLength={700} required />
-          {recognition && <>
-            <select aria-label="Microphone language" disabled={listening} value={voiceLang} onChange={e => setVoiceLang(e.target.value)}>
-              <option value="en-US">EN</option>
-              <option value="ar-EG">AR</option>
-            </select>
-            <button type="button" aria-label={listening ? 'Stop listening' : 'Use microphone'} aria-pressed={listening} onClick={dictate}>{listening ? <Square/> : <Mic/>}</button>
-          </>}
-          <button aria-label="Send question" disabled={!query.trim()}><ArrowUp/></button>
-        </form>
-        {warning && <p role="status">{warning}</p>}
-        <p>Profile search by keyword.{recognition && ' Your browser may process voice input online.'}</p>
+        <div className="atwanGuideIdentity">
+          <strong>Atwan</strong>
+          <span>Mohamed Atwan’s digital assistant</span>
+        </div>
+        <div className="atwanGuideStatus" role="status">
+          <div aria-hidden="true">
+            {Array.from({ length: 19 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  height:
+                    4 +
+                    Math.sin(i * 1.86) ** 2 *
+                      18 *
+                      Math.sin((i * Math.PI) / 18) +
+                    'px',
+                  animationDelay: -i * 0.19 + 's',
+                }}
+              />
+            ))}
+          </div>
+          {state}
+        </div>
+      </aside>
+      <div className="atwanGuideChat">
+        <div className="atwanGuideBar">
+          <span>{online ? 'Gemini · EN / AR' : 'Local · EN / AR'}</span>
+          {(synth || online) && (
+            <button
+              disabled={busy || listening}
+              aria-pressed={spoken}
+              onClick={() => {
+                stop()
+                setSpoken(!spoken)
+              }}
+            >
+              {spoken ? <Volume2 /> : <VolumeX />} Voice {spoken ? 'on' : 'off'}
+            </button>
+          )}
+        </div>
+        {!last && !pending ? (
+          <div className="atwanGuideWelcome">
+            <h3>
+              Where should we <em>start?</em>
+            </h3>
+            <p>Ask about Mohamed’s projects, skills or services.</p>
+            {suggestions.map(([Icon, text]) => (
+              <button key={text} onClick={() => ask(text)}>
+                <Icon />
+                {text}
+                <ArrowUpRight />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="atwanGuideLog"
+            ref={thread}
+            role="log"
+            aria-label="Conversation"
+          >
+            {turns.map(({ input, answer, arabic, target }, i) => (
+              <div key={i}>
+                <p className="atwanGuideUser" dir="auto">
+                  {input}
+                </p>
+                <b>Atwan · {turns[i].cloud ? 'Gemini' : 'Profile'}</b>
+                <p dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : 'en'}>
+                  {answer}
+                </p>
+                {target === 'cv' && (
+                  <a href={profile.resume} target="_blank" rel="noreferrer">
+                    View CV <ArrowUpRight />
+                  </a>
+                )}
+                {target && target !== 'cv' && (
+                  <a href={'#' + target}>
+                    {labels[target.split('/')[0]] || 'Explore'} <ArrowUpRight />
+                  </a>
+                )}
+                {target === 'contact' && (
+                  <a href={'mailto:' + profile.email}>
+                    Email Mohamed <ArrowUpRight />
+                  </a>
+                )}
+              </div>
+            ))}
+            {pending && (
+              <div>
+                <p className="atwanGuideUser" dir="auto">
+                  {pending}
+                </p>
+                <b>Thinking…</b>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="atwanGuideDock">
+          {available && !approved && (
+            <label className="agentConsent">
+              <input
+                type="checkbox"
+                checked={approved}
+                onChange={() => {
+                  cancelMic()
+                  stop()
+                  setWarning('')
+                  setApproved(true)
+                }}
+              />
+              Enable Gemini · I’m 18+ and agree to send questions and voice to
+              Google. Google may review them to improve its models. Avoid
+              private details.
+            </label>
+          )}
+          {approved && (
+            <button
+              className="agentDisconnect"
+              onClick={() => {
+                reset()
+                setApproved(false)
+              }}
+            >
+              Switch to local search
+            </button>
+          )}
+          <div className="atwanGuideActions">
+            {(synth || clip.current) && (
+              <button
+                disabled={listening || busy}
+                onClick={() =>
+                  speaking
+                    ? stop()
+                    : speak(last?.answer ?? intro, last?.arabic, clip.current)
+                }
+              >
+                {speaking ? <Square /> : <Play />}
+                {speaking
+                  ? 'Stop audio'
+                  : last
+                    ? 'Replay answer'
+                    : 'Play intro'}
+              </button>
+            )}
+            {(last || busy) && (
+              <button onClick={reset}>
+                <RotateCcw />
+                New chat
+              </button>
+            )}
+          </div>
+          {(activeMic || recognition) && (
+            <div className="agentVoice">
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={listening}
+                onClick={dictate}
+              >
+                {listening ? <Square /> : <Mic />}
+                {listening
+                  ? activeMic
+                    ? 'Finish & send'
+                    : 'Stop listening'
+                  : 'Tap to speak'}
+              </button>
+              {listening && activeMic ? (
+                <button onClick={cancelMic}>Cancel</button>
+              ) : activeMic ? (
+                <span>English or Arabic · Auto-detect</span>
+              ) : (
+                <select
+                  aria-label="Microphone language"
+                  disabled={listening}
+                  value={voiceLang}
+                  onChange={(e) => setVoiceLang(e.target.value)}
+                >
+                  <option value="en-US">English</option>
+                  <option value="ar-EG">Arabic</option>
+                </select>
+              )}
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void ask(query)
+            }}
+          >
+            <input
+              dir="auto"
+              aria-label="Question"
+              disabled={listening}
+              placeholder={listening ? 'Listening…' : 'Type a question…'}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              maxLength={700}
+              required
+            />
+            <button
+              aria-label="Send question"
+              disabled={!query.trim() || busy || listening}
+            >
+              <ArrowUp />
+            </button>
+          </form>
+          {warning && <p role="status">{warning}</p>}
+          <p>
+            {online
+              ? 'Gemini · AI answers may be inaccurate. Avoid private details.'
+              : 'Local profile search · Limited answers.'}
+            {!activeMic &&
+              recognition &&
+              ' Browser dictation may process audio online.'}
+          </p>
+        </div>
       </div>
     </div>
-  </div>
+  )
 }
