@@ -2,7 +2,9 @@ import {
   type CSSProperties,
   lazy,
   Suspense,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -28,14 +30,16 @@ import {
   MousePointerClick,
   Shrink,
   Sparkle,
-  Pause,
-  Play,
+  ChevronLeft,
+  ChevronRight,
+  Bot,
 } from 'lucide-react'
 import { paths } from './marks'
 import { profile } from './portfolio'
 import Cosmos from './Cosmos'
 import type { Turn } from './Guide'
 import './App.css'
+import './Sections.css'
 
 // Anchor points in the 860 × 720 orbital map. All links are native hash routes.
 const panels = {
@@ -48,12 +52,14 @@ const panels = {
   testimonials: ['Testimonials', MessageSquareQuote, 284, 603],
   contact: ['Contact', Mail, 101, 486],
 } as const
+const order = Object.keys(panels) as (keyof typeof panels)[]
 const pages = {
   ...panels,
-  assistant: ['Atwan assistant'],
-  certificates: ['Huawei certifications'],
+  assistant: ['Atwan assistant', Bot],
+  certificates: ['Huawei certifications', Award],
 } as const
-const Content = lazy(() => import('./Content'))
+const loadContent = () => import('./Content')
+const Content = lazy(loadContent)
 const Sculpture = lazy(() =>
   import('./Orbit').catch(() => ({ default: () => <></> })),
 )
@@ -86,14 +92,12 @@ function Galaxy({
   onExplore,
   covered,
   paused,
-  onMotion,
 }: {
   night: boolean
   explore: boolean
   onExplore: () => void
   covered: boolean
   paused: boolean
-  onMotion: () => void
 }) {
   const [active, setActive] = useState('')
   const [ready, setReady] = useState(false)
@@ -108,6 +112,28 @@ function Galaxy({
     setActive('')
     onExplore()
   }
+  // Ease back along the shortest arc, including after several full turns.
+  const recenter = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(recenter.current), [])
+  function restore(delay: number) {
+    cancelAnimationFrame(recenter.current)
+    const p = pose.current
+    const start = performance.now() + delay
+    const yaw = p.yaw,
+      pitch = p.pitch
+    const arc = Math.atan2(Math.sin(yaw), Math.cos(yaw))
+    p.x = p.y = 0
+    const tick = (time: number) => {
+      const t = paused
+        ? Number(time >= start)
+        : Math.max(0, Math.min(1, (time - start) / 720))
+      const mix = t * t * (3 - 2 * t)
+      p.pitch = pitch * (1 - mix)
+      p.yaw = yaw - arc * mix
+      if (t < 1) recenter.current = requestAnimationFrame(tick)
+    }
+    recenter.current = requestAnimationFrame(tick)
+  }
   function keyboard(e: React.KeyboardEvent<HTMLButtonElement>) {
     const step = Math.PI / 9
     if (e.key === 'ArrowRight') pose.current.yaw += step
@@ -116,8 +142,9 @@ function Galaxy({
       pose.current.pitch = Math.max(-1.1, pose.current.pitch - step)
     else if (e.key === 'ArrowDown')
       pose.current.pitch = Math.min(1.1, pose.current.pitch + step)
-    else if (e.key === 'Home') pose.current.pitch = pose.current.yaw = 0
+    else if (e.key === 'Home') restore(0)
     else return
+    if (e.key !== 'Home') restore(1250)
     e.preventDefault()
   }
   useEffect(() => {
@@ -138,7 +165,7 @@ function Galaxy({
       ].join(' ')}
       aria-label="Explore portfolio"
       onPointerMove={(e) => {
-        if (e.pointerType !== 'mouse') return
+        if (e.pointerType !== 'mouse' || grab.current.id !== -1) return
         const box = e.currentTarget.getBoundingClientRect()
         pose.current.x = (e.clientX - box.left) / box.width - 0.5
         pose.current.y = (e.clientY - box.top) / box.height - 0.5
@@ -223,6 +250,7 @@ function Galaxy({
         onKeyDown={keyboard}
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return
+          cancelAnimationFrame(recenter.current)
           grab.current = {
             id: e.pointerId,
             x: e.clientX,
@@ -252,6 +280,8 @@ function Galaxy({
         }}
         onLostPointerCapture={(e) => {
           if (e.pointerId === grab.current.id) {
+            if (grab.current.moved || pose.current.pitch || pose.current.yaw)
+              restore(230)
             grab.current.id = -1
             setDragging(false)
           }
@@ -295,28 +325,11 @@ function Galaxy({
           {explore ? <Shrink /> : <MousePointerClick />}
           {label}
         </button>
-        <span id="gesture">
-          {ready ? (
-            <>
-              Drag to rotate
-              <span className="sr-only">
-                . Use arrow keys to rotate and Home to reset.
-              </span>
-            </>
-          ) : (
-            'Tap the brain'
-          )}
+        <span id="gesture" className="sr-only">
+          {ready
+            ? 'Use the arrow keys to turn the brain. Press Home to reset.'
+            : ''}
         </span>
-        {ready && (
-          <button
-            className="motion"
-            title={paused ? 'Play animation' : 'Pause animation'}
-            aria-label={paused ? 'Play animation' : 'Pause animation'}
-            onClick={onMotion}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
-        )}
       </div>
     </nav>
   )
@@ -340,9 +353,23 @@ function App() {
   const [name, slug] = hash.split('/')
   const key = Object.hasOwn(pages, name) ? (name as keyof typeof pages) : null
   const box = useRef<HTMLDialogElement>(null)
+  const origin = useRef<Element | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const index = order.findIndex((id) => id === key)
+  const prev = order[(index + order.length - 1) % order.length]
+  const next = order[(index + 1) % order.length]
+  const Icon = key ? pages[key][1] : UserRound
   const title = key ? pages[key][0] : ''
   useEffect(() => {
-    const update = () => setHash(location.hash.slice(1))
+    const update = () => {
+      const route = location.hash.slice(1)
+      if (box.current?.open && !Object.hasOwn(pages, route.split('/')[0])) {
+        setLeaving(true)
+      } else {
+        setLeaving(false)
+        setHash(route)
+      }
+    }
     const keyboard = (e: KeyboardEvent) => {
       if (box.current?.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat)
         return
@@ -359,22 +386,50 @@ function App() {
       window.removeEventListener('keydown', keyboard)
     }
   }, [])
+  const finishClose = useCallback(() => {
+    box.current?.close()
+    setHash('')
+    setLeaving(false)
+    origin.current = null
+  }, [])
   useEffect(() => {
+    if (!leaving) return
+    // CSS normally completes the exit. Handle disabled or cancelled animations too.
+    const timer = window.setTimeout(finishClose, paused ? 0 : 550)
+    return () => window.clearTimeout(timer)
+  }, [leaving, paused, finishClose])
+  useLayoutEffect(() => {
     const dialog = box.current!
     document.title = title
       ? title + ' | Mohamed Atwan'
       : 'Mohamed Atwan | AI Engineer - NLP & Agentic AI Expert'
     if (title) {
-      if (!dialog.open) dialog.showModal()
-      dialog.scrollTop = 0
-      dialog.querySelector('button')?.focus({ preventScroll: true })
+      if (!dialog.open) {
+        const source = origin.current?.getBoundingClientRect()
+        dialog.style.setProperty(
+          '--fromX',
+          (source ? source.left + source.width / 2 - innerWidth / 2 : 0) + 'px',
+        )
+        dialog.style.setProperty(
+          '--fromY',
+          (source ? source.top + source.height / 2 - innerHeight / 2 : 24) +
+            'px',
+        )
+        dialog.showModal()
+      }
+      dialog
+        .querySelector<HTMLButtonElement>('.closePanel')
+        ?.focus({ preventScroll: true })
     } else dialog.close()
   }, [title, hash])
   function close() {
     history.replaceState(null, '', location.pathname + location.search)
-    setHash('')
+    setLeaving(true)
   }
-  const toggle = () => setExplore((s) => !s)
+  const toggle = () => {
+    if (!explore) void loadContent().catch(() => {})
+    setExplore((s) => !s)
+  }
   return (
     <div
       className={[
@@ -383,11 +438,16 @@ function App() {
         key ? 'reading' : '',
         explore ? 'explore' : '',
         paused ? 'still' : '',
-        key === 'assistant' ? 'talking' : '',
       ].join(' ')}
     >
       <Cosmos night={night} paused={!!key || paused} />
-      <div className="stage">
+      <div
+        className="stage"
+        onClickCapture={(e) => {
+          if (box.current?.open || !(e.target instanceof Element)) return
+          origin.current = e.target.closest('a[href^="#"]')
+        }}
+      >
         <header className="top">
           <a
             className="wordmark"
@@ -400,9 +460,7 @@ function App() {
               alt="ع TWAN"
             />
           </a>
-          <a className="availability" href="#contact">
-            Available for projects
-          </a>
+          <span className="availability">Available for projects</span>
           <button
             className="switch"
             aria-label={night ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -441,7 +499,6 @@ function App() {
             onExplore={toggle}
             covered={!!key}
             paused={paused}
-            onMotion={() => setPaused((v) => !v)}
           />
           <div className="actions">
             <a className="primary" href="#assistant" aria-keyshortcuts="/">
@@ -505,6 +562,15 @@ function App() {
         </footer>
         <dialog
           ref={box}
+          onAnimationEnd={(e) => {
+            if (
+              leaving &&
+              e.animationName === 'fold' &&
+              e.target === e.currentTarget
+            )
+              finishClose()
+          }}
+          className={leaving ? 'leaving' : ''}
           aria-labelledby="section-heading"
           onCancel={(e) => {
             e.preventDefault()
@@ -515,16 +581,59 @@ function App() {
           }}
         >
           {key && (
-            <div className="panel" key={hash}>
-              <header>
-                <h2 id="section-heading">{title}</h2>
-                <button aria-label="Close" onClick={close}>
+            <div className="panel">
+              <header className="panelHead">
+                <div className="sectionTitle">
+                  <span className="sectionSymbol">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <h2 id="section-heading">{title}</h2>
+                </div>
+                {index >= 0 && (
+                  <nav className="pager" aria-label="Portfolio sections">
+                    <a
+                      href={'#' + prev}
+                      aria-label={'Previous section, ' + panels[prev][0]}
+                      title={panels[prev][0]}
+                    >
+                      <ChevronLeft />
+                    </a>
+                    <span>
+                      <b>{String(index + 1).padStart(2, '0')}</b> /{' '}
+                      {String(order.length).padStart(2, '0')}
+                    </span>
+                    <a
+                      href={'#' + next}
+                      aria-label={'Next section, ' + panels[next][0]}
+                      title={panels[next][0]}
+                    >
+                      <ChevronRight />
+                    </a>
+                  </nav>
+                )}
+                <button
+                  className="closePanel"
+                  aria-label="Close"
+                  onClick={close}
+                >
                   <X />
                 </button>
               </header>
-              <Suspense fallback={<div role="status">Loading…</div>}>
-                <Content section={key} slug={slug} chat={{ turns, setTurns }} />
-              </Suspense>
+              <div
+                className="panelBody"
+                key={hash}
+                tabIndex={0}
+                role="region"
+                aria-label={title}
+              >
+                <Suspense fallback={<div role="status">Loading…</div>}>
+                  <Content
+                    section={key}
+                    slug={slug}
+                    chat={{ turns, setTurns }}
+                  />
+                </Suspense>
+              </div>
             </div>
           )}
         </dialog>
