@@ -6,10 +6,8 @@ import {
   Linkedin,
   Mail,
   MapPin,
-  Network,
   Plus,
   Sparkle,
-  Trophy,
 } from 'lucide-react'
 import { experience, profile } from './portfolio'
 import { paths } from './marks'
@@ -118,11 +116,12 @@ export default function About() {
         <Portrait />
         <div className="profileMain">
           <div className="profession">
-            AI Engineer <Sparkle fill="currentColor" /> NLP Specialist
+            Applied AI <Sparkle fill="currentColor" /> Language &amp; speech
           </div>
           <h3>
             Mohamed <em>Atwan</em>
           </h3>
+          <p className="profileRole">AI engineer specializing in Arabic NLP</p>
           <div className="currentJob">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={paths.huawei} />
@@ -130,22 +129,10 @@ export default function About() {
             {experience[0].role} at Huawei Cloud
           </div>
           <p className="personalNote">
-            I build AI agents and speech recognition systems for Arabic. At
-            Huawei Cloud, I work with enterprise customers in Egypt to turn
-            their requirements into working AI prototypes and cloud
-            architectures.
+            I build Arabic speech recognition systems and chatbots that retrieve
+            answers from source texts. For enterprise clients in Egypt, I design
+            AI prototypes and the cloud infrastructure to run them.
           </p>
-          <dl className="profileStats">
-            {profile.stats.map((s) => (
-              <div key={s.label}>
-                <dt>{s.label}</dt>
-                <dd>
-                  {s.value.replace(/\+$/, '')}
-                  {s.value.endsWith('+') && <span>+</span>}
-                </dd>
-              </div>
-            ))}
-          </dl>
           <div className="profileActions">
             <a
               className="pill"
@@ -163,7 +150,7 @@ export default function About() {
               aria-expanded={expanded}
               aria-controls="full-bio"
             >
-              {expanded ? 'Close bio' : 'Full bio'}
+              {expanded ? 'Close story' : 'My story'}
               <Plus />
             </button>
             <div className="social">
@@ -192,41 +179,107 @@ export default function About() {
       </div>
       <div className="fullStory" id="full-bio" aria-hidden={!expanded}>
         <div>
-          <div className="storyInside">
-            <div className="storyTitle">
-              <h4>
-                We Can Change The World <em>Through Data</em>
-              </h4>
-              <ul className="tags">
-                {profile.specialties.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
+          <section className="storyInside">
             <div>
-              {profile.bio.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
+              <h4>
+                From language models to <em>cloud architecture</em>
+              </h4>
+              <p>
+                For my graduation project, I led a team building a Hadith
+                chatbot. We curated authenticated texts, fine-tuned Qwen 2.5 and
+                paired it with semantic search so the chatbot could retrieve
+                relevant passages and explain them.
+              </p>
+              <p>
+                At Huawei Cloud, I started by fine-tuning language models and
+                automating deployment. I then led proofs of concept for
+                customers across North Africa. That experience now helps me
+                connect what a customer needs with how a model will run in
+                production.
+              </p>
             </div>
-          </div>
+            <aside>
+              <h4>Background</h4>
+              <dl>
+                <dt>Education</dt>
+                <dd>
+                  BSc in Artificial Intelligence
+                  <br />
+                  Kafr Elsheikh University · 2021–2025
+                </dd>
+                <dt>Teaching</dt>
+                <dd>
+                  I taught AI and deep learning at Shabab Mobtakeron and
+                  supervised graduation projects.
+                </dd>
+                <dt>Community</dt>
+                <dd>
+                  As a Huawei Cloud Developer Group organizer, I helped run
+                  university workshops and hackathons.
+                </dd>
+              </dl>
+            </aside>
+          </section>
         </div>
       </div>
-      <ul className="distinctions" aria-label="Recognition and community">
-        {profile.achievements.map((a, i) => {
-          const Icon = [Trophy, Trophy, BadgeCheck, Network][i] ?? BadgeCheck
-          const first = a.match(/^Top \d+|^\S+/)?.[0] ?? a
-          return (
-            <li key={a}>
-              <span>
-                <Icon />
-              </span>
-              <div>
-                <b>{first}</b> {a.slice(first.length + 1)}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <section className="recognition">
+        <h4>Selected achievements</h4>
+        <div className="results">
+          <div>
+            <strong>
+              5th <em>place</em>
+            </strong>
+            <h5>MTC-AIC2 · Speech recognition</h5>
+            <p>
+              I led a team building speech recognition for formal Arabic and
+              Egyptian dialects in noisy films and street recordings.
+            </p>
+          </div>
+          <div>
+            <strong>
+              Top <em>8</em>
+            </strong>
+            <h5>Huawei Spark Infinity · North Africa</h5>
+            <p>
+              I led a team that developed an AI solution for supply chains in
+              the 2024 competition.
+            </p>
+          </div>
+          <div>
+            <strong>
+              <BadgeCheck aria-hidden="true" /> HCIP
+            </strong>
+            <h5>Huawei · AI &amp; cloud architecture</h5>
+            <p>
+              I earned HCIP-AI in October 2026 and HCIP-Cloud Service, Solutions
+              Architect in December 2026.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section className="focusAreas">
+        <h4>Areas of expertise</h4>
+        <dl>
+          <div>
+            <dt>Speech processing</dt>
+            <dd>
+              Noise reduction, feature extraction and automatic transcription
+            </dd>
+          </div>
+          <div>
+            <dt>Language applications</dt>
+            <dd>
+              Model fine-tuning, retrieval-augmented generation and AI agents
+            </dd>
+          </div>
+          <div>
+            <dt>Cloud engineering</dt>
+            <dd>
+              Enterprise proofs of concept, infrastructure design and MLOps
+            </dd>
+          </div>
+        </dl>
+      </section>
     </article>
   )
 }

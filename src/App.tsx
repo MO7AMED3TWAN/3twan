@@ -40,19 +40,20 @@ import './Sections.css'
 
 // Anchor points in the 860 × 720 orbital map. All links are native hash routes.
 const panels = {
-  about: ['About', UserRound, 154, 182],
-  experience: ['Experience', BriefcaseBusiness, 180, 555],
-  projects: ['Projects', FolderKanban, 720, 518],
-  skills: ['Skills', Layers, 694, 169],
+  about: ['About', UserRound, 110, 211],
+  experience: ['Experience', BriefcaseBusiness, 295, 92],
+  skills: ['Skills', Layers, 561, 92],
+  projects: ['Projects', FolderKanban, 744, 211],
+  services: ['Services', Blocks, 749, 492],
+  testimonials: ['Testimonials', MessageSquareQuote, 565, 619],
+  blog: ['Blog', NotebookPen, 293, 619],
+  contact: ['Contact', Mail, 113, 492],
 } as const
 const secondary = {
-  services: ['Services', Blocks],
-  testimonials: ['Testimonials', MessageSquareQuote],
-  blog: ['Blog', NotebookPen],
   certificates: ['Huawei certifications', Award],
   assistant: ['Portfolio search', Bot],
 } as const
-const pages = { ...panels, ...secondary, contact: ['Contact', Mail] } as const
+const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
 const Content = lazy(loadContent)
 const Sculpture = lazy(() =>

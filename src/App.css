@@ -744,37 +744,6 @@ footer a svg:last-child {
     padding: 0 0.95em;
     gap: 0.47em;
   }
-  .satellite.about {
-    --x: 15%;
-    --y: 31%;
-  }
-  .satellite.experience {
-    --x: 25%;
-    --y: 9%;
-  }
-  .satellite.services {
-    --x: 81%;
-    --y: 23%;
-  }
-  .satellite.skills {
-    --x: 58%;
-    --y: 7%;
-  }
-  .satellite.projects {
-    --x: 84%;
-  }
-  .satellite.blog {
-    --x: 81%;
-    --y: 75%;
-  }
-  .satellite.testimonials {
-    --x: 40%;
-    --y: 83%;
-  }
-  .satellite.contact {
-    --x: 16%;
-    --y: 68%;
-  }
   .tracks path,
   .tracks g:not(.orbitDot) {
     opacity: 0;
@@ -1282,22 +1251,6 @@ footer a {
     margin: 0 auto 1.35em;
     font-size: clamp(13px, 3.55cqw, 17px);
   }
-  .satellite.about {
-    --x: 19%;
-    --y: 20%;
-  }
-  .satellite.skills {
-    --x: 81%;
-    --y: 20%;
-  }
-  .satellite.projects {
-    --x: 79%;
-    --y: 78%;
-  }
-  .satellite.experience {
-    --x: 22%;
-    --y: 78%;
-  }
   .satellite {
     font-size: clamp(12px, 3.35cqw, 17px);
   }
@@ -1329,5 +1282,58 @@ footer a {
 @media (prefers-reduced-motion: no-preference) {
   .reading :is(.signature, .progress, .orbitDot, .toolSky svg) {
     animation-play-state: paused;
+  }
+}
+
+.satellite:is(.services, .testimonials, .blog) {
+  font-weight: 400;
+  font-size: clamp(14px, 1.08cqw, 22px);
+  color: var(--soft);
+}
+.satellite:is(.services, .testimonials, .blog):is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
+  .galaxy .satellite {
+    font-size: clamp(12px, 3.25cqw, 17px);
+    padding-inline: 0.85em;
+  }
+  .satellite.about {
+    --x: 15%;
+    --y: 28%;
+  }
+  .satellite.experience {
+    --x: 28%;
+    --y: 8%;
+  }
+  .satellite.skills {
+    --x: 70%;
+    --y: 8%;
+  }
+  .satellite.projects {
+    --x: 83%;
+    --y: 28%;
+  }
+  .satellite.services {
+    --x: 83%;
+    --y: 69%;
+  }
+  .satellite.testimonials {
+    --x: 66%;
+    --y: 90%;
+  }
+  .satellite.blog {
+    --x: 29%;
+    --y: 90%;
+  }
+  .satellite.contact {
+    --x: 16%;
+    --y: 69%;
+  }
+}
+@media (max-width: 360px) {
+  .galaxy .satellite {
+    padding-inline: 0.65em;
+    gap: 0.32em;
   }
 }
