@@ -1,14 +1,19 @@
-import { BrainCircuit, CloudCog, MessagesSquare } from 'lucide-react'
-import { experience } from './portfolio'
+import {
+  BrainCircuit,
+  CloudCog,
+  Network,
+  MessagesSquare,
+  Plus,
+} from 'lucide-react'
+import { experience, otherWork } from './portfolio'
 import { paths } from './marks'
 import './Experience.css'
 
 // The three stops sit at the centers of the 30%, 30% and 40% columns.
-// The lower branch follows the consulting work that continues alongside Huawei.
+// A separate freelance track has no start date in the resume.
 function CareerRoutes() {
   const route =
     'M0 114 C65 87 85 131 180 131 C319 131 340 30 462 84 Q509 104 540 104 C677 104 671 163 803 124 S905 86 960 86 C1066 86 1104 23 1200 38'
-  const consulting = 'M180 131 C290 131 320 177 457 177 H1082'
   return (
     <svg
       className="careerRoutes"
@@ -44,17 +49,6 @@ function CareerRoutes() {
           strokeWidth="1.7"
         />
       </g>
-      <g stroke="var(--accent)">
-        <path d={consulting} opacity=".53" />
-        <path
-          d={consulting}
-          className="routePulse"
-          strokeWidth="2"
-          strokeDasharray="3 15"
-          strokeLinecap="round"
-        />
-        <path d="M1075 171l8 6-8 6" strokeWidth="1.7" strokeLinejoin="round" />
-      </g>
       <g fill="var(--jade)">
         {[
           [376, 70],
@@ -87,28 +81,17 @@ function CareerRoutes() {
 }
 
 export default function Experience() {
+  const [freelance, ...earlier] = otherWork
   return (
     <div className="careerMap">
       <CareerRoutes />
       <ol className="careerStops">
-        {experience.map(({ role, period, company, description }) => {
-          const freelance = role.startsWith('Freelance')
-          const Icon = freelance
-            ? MessagesSquare
-            : role === 'AI Engineer'
-              ? BrainCircuit
-              : CloudCog
-          const active = /present/i.test(period)
+        {experience.map(({ role, period, company, description }, i) => {
+          const Icon = [CloudCog, Network, BrainCircuit][i]
           return (
             <li
               key={role}
-              className={
-                freelance
-                  ? 'consultingStop'
-                  : active
-                    ? 'currentStop'
-                    : undefined
-              }
+              className={['currentStop', 'regionalStop', 'firstStop'][i]}
             >
               <div className="careerPoint" aria-hidden="true">
                 <span className="careerOrbit" />
@@ -117,27 +100,42 @@ export default function Experience() {
                 </span>
               </div>
               <div className="careerDate">
-                {active && <span aria-hidden="true" />}
-                {period.replace(' - ', ' – ').replace('present', 'Present')}
+                {i === 0 && <span aria-hidden="true" />}
+                {period}
               </div>
               <h3>{role}</h3>
               <div className="careerTeam">
-                {!freelance && (
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d={paths.huawei} />
-                  </svg>
-                )}
-                {freelance ? 'Upwork, Mostaql & Khamsat' : company}
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d={paths.huawei} />
+                </svg>
+                {company}
               </div>
               <p>{description}</p>
             </li>
           )
         })}
       </ol>
+      <div className="sideWork">
+        <MessagesSquare />
+        <strong>{freelance.role}</strong>
+        <span>{freelance.company}</span>
+        <b>{freelance.period}</b>
+      </div>
+      <details className="pastWork">
+        <summary>
+          Teaching, training &amp; volunteering <Plus />
+        </summary>
+        <ol>
+          {earlier.map((job) => (
+            <li key={job.role}>
+              <small>{job.period}</small>
+              <h4>{job.role}</h4>
+              <strong>{job.company}</strong>
+              <p>{job.description}</p>
+            </li>
+          ))}
+        </ol>
+      </details>
     </div>
   )
 }

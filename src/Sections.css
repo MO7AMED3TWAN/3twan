@@ -128,7 +128,6 @@ dialog.leaving::backdrop {
 .rating,
 .credentialIntro,
 .initials,
-.skillGrid h3,
 .cert,
 .quotes figcaption {
   display: flex;
@@ -517,15 +516,6 @@ dialog.leaving .panelBody {
 }
 .prose li::marker {
   color: var(--jade);
-}
-.skillGrid h3 {
-  gap: 0.56em;
-  margin-bottom: 0.84em;
-  font-size: 1.4em;
-}
-.skillGrid h3 svg {
-  color: var(--jade);
-  width: 1em;
 }
 .credentialIntro {
   gap: 1em;

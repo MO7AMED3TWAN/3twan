@@ -45,17 +45,10 @@ dialog:has(.careerMap) {
   stroke-dasharray: 1;
   animation: careerDraw 1.35s 0.16s ease-out backwards;
 }
-.routePulse {
-  animation: careerFlow 1.8s linear infinite;
-}
+
 @keyframes careerDraw {
   from {
     stroke-dashoffset: 1;
-  }
-}
-@keyframes careerFlow {
-  to {
-    stroke-dashoffset: -18;
   }
 }
 .careerStops {
@@ -69,7 +62,7 @@ dialog:has(.careerMap) {
   --stop: 8.667cqw;
   --delay: 0.32s;
   position: relative;
-  padding: 17.84cqw 1.55cqw 0;
+  padding: 16.4cqw 1.55cqw 0;
   width: 30%;
   animation: reveal 0.55s var(--delay) backwards;
 }
@@ -78,7 +71,7 @@ dialog:has(.careerMap) {
   --delay: 0.49s;
   width: 40%;
 }
-.careerStops .consultingStop {
+.careerStops .firstStop {
   --tone: var(--accent);
   --stop: 10.917cqw;
   --delay: 0.15s;
@@ -189,7 +182,8 @@ dialog:has(.careerMap) {
 }
 .careerStops h3 {
   letter-spacing: -0.043em;
-  font-size: 2.16cqw;
+  font-size: 1.98cqw;
+  text-wrap: balance;
   line-height: 1.18;
 }
 .careerTeam {
@@ -223,7 +217,7 @@ dialog:has(.careerMap) {
   .careerStops .currentStop {
     --delay: 0.12s;
   }
-  .careerStops .consultingStop {
+  .careerStops .firstStop {
     --delay: 0.32s;
     padding-bottom: 0;
   }
@@ -279,5 +273,86 @@ dialog:has(.careerMap) {
 @media (max-width: 1060px) {
   .careerMap:before {
     display: none;
+  }
+}
+@container (min-width:901px) {
+  .careerStops h3 {
+    min-height: 2lh;
+    display: grid;
+    align-items: center;
+  }
+}
+.sideWork,
+.pastWork summary {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  flex-wrap: wrap;
+  font-size: 0.95em;
+}
+.sideWork {
+  border-block: 1px solid var(--line);
+  margin-top: 1.75em;
+  padding: 1.15em 0.4em;
+}
+.sideWork svg,
+.sideWork b {
+  color: var(--accent);
+}
+.sideWork span {
+  color: var(--soft);
+}
+.sideWork b {
+  margin-left: auto;
+  font-size: 0.91em;
+}
+.pastWork summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1em 0.4em 0.2em;
+  color: var(--jade);
+  font-weight: bold;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.pastWork summary::-webkit-details-marker {
+  display: none;
+}
+.pastWork summary svg {
+  transition: transform 0.28s;
+}
+.pastWork[open] summary svg {
+  transform: rotate(45deg);
+}
+.pastWork ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 1.8em;
+  padding: 1.8em 0.4em 0.3em;
+  animation: reveal 0.4s both;
+}
+.pastWork h4 {
+  font-size: 1.18em;
+  line-height: 1.22;
+  margin: 0.35em 0;
+}
+.pastWork strong {
+  color: var(--soft);
+  font-size: 0.92em;
+}
+.pastWork p {
+  margin-top: 0.62em;
+  font-size: 0.94em;
+}
+@container (max-width:630px) {
+  .sideWork span {
+    order: 1;
+    width: 100%;
+  }
+  .sideWork {
+    gap: 0.42em;
+  }
+  .sideWork b {
+    margin-left: 0;
   }
 }

@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Mic, Volume2, Square } from 'lucide-react'
-import {
-  profile,
-  projects,
-  experience,
-  services,
-  skillCategories,
-} from './portfolio'
+import { profile, projects, experience, services } from './portfolio'
+import { skillGroups } from './skillsData'
 
 interface Dictation {
   lang: string
@@ -102,8 +97,10 @@ function lookup(input: string, ar: boolean) {
       /experience|huawei|job|career|where does|work at|خبر|هواوي|هواوى|وظيف|بيشتغل فين|شغال فين/,
       'experience',
       t(
-        experience[0].description,
-        'محمد مهندس حلول ذكاء اصطناعي في هواوي كلاود، وبيصمّم أنظمة لمعالجة اللغة للشركات.',
+        [experience[0].role, experience[0].company, experience[0].period].join(
+          ' · ',
+        ),
+        'محمد شغال في فريق مصر بهواوي كلاود من أكتوبر ٢٠٢٦ كمهندس حلول سحابية وذكاء اصطناعي لمرحلة ما قبل البيع.',
       ),
     ],
     [
@@ -118,7 +115,7 @@ function lookup(input: string, ar: boolean) {
       /skill|stack|tool|nlp|مهار|ادوات|تقني|تكنولوجي/,
       'skills',
       t(
-        skillCategories.map((s) => s.title).join(' · '),
+        skillGroups.map((s) => s.title).join(' · '),
         'مهارات محمد بتشمل الذكاء الاصطناعي والبرمجة وحلول الكلاود.',
       ),
     ],
@@ -134,20 +131,20 @@ function lookup(input: string, ar: boolean) {
       /hello|^hi\b|مرحبا|اهلا|who|about|mohamed|atwan|مين|محمد|عطوان|عرفني/,
       'about',
       t(
-        profile.bio[0],
+        'Mohamed is an AI engineer and NLP specialist based in New Cairo. He designs cloud and AI solutions at Huawei Cloud and works as a freelance NLP engineer.',
         'محمد عطوان مهندس ذكاء اصطناعي متخصص في معالجة اللغات الطبيعية.',
       ),
     ],
   ]
   const match = topics.find(([test]) => test.test(words))
   if (match) return { target: match[1], answer: match[2] }
-  const skill = skillCategories
-    .flatMap((c) => c.skills)
-    .find((s) => words.includes(s.toLowerCase()))
+  const skill = skillGroups
+    .flatMap((c) => c.items)
+    .find(([name]) => words.includes(name.toLowerCase()))
   if (skill)
     return {
       target: 'skills',
-      answer: t(skill + ' is in Mohamed’s toolkit.', skill + ' من أدوات محمد.'),
+      answer: t(skill[0] + ' · ' + skill[2], skill[0] + ' من أدوات محمد.'),
     }
   return {
     target: '',

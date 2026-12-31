@@ -11,7 +11,7 @@ import {
   Sparkle,
   Trophy,
 } from 'lucide-react'
-import { profile } from './portfolio'
+import { experience, profile } from './portfolio'
 import { paths } from './marks'
 import './About.css'
 
@@ -85,7 +85,7 @@ function Portrait() {
         </svg>
       </div>
       <figcaption>
-        <MapPin /> Cairo, Egypt
+        <MapPin /> New Cairo, Egypt
       </figcaption>
     </figure>
   )
@@ -127,13 +127,13 @@ export default function About() {
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={paths.huawei} />
             </svg>
-            AI Solution Architect at Huawei Cloud
+            {experience[0].role} at Huawei Cloud
           </div>
           <p className="personalNote">
-            I build AI agents and speech recognition systems for Arabic, from
-            formal speech to everyday Egyptian conversations. At Huawei Cloud, I
-            help teams take NLP and AI automation projects from proof of concept
-            to deployment.
+            I build AI agents and speech recognition systems for Arabic. At
+            Huawei Cloud, I work with enterprise customers in Egypt to turn
+            their requirements into working AI prototypes and cloud
+            architectures.
           </p>
           <dl className="profileStats">
             {profile.stats.map((s) => (

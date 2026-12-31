@@ -1,4 +1,5 @@
-// Preserve the original English copy, including complete article bodies.
+// Profile, work history and skills follow MO7AMED3TWAN/MO7AMED3TWAN, Resume/My Resume.pdf
+// Git blob 1656205239eb8ca7b79e38c28cb71c07395d9615. Freelance start date is unspecified.
 export const profile = {
   name: 'Mohamed Atwan',
   email: 'Mo7amed3twan@gmail.com',
@@ -16,107 +17,87 @@ export const profile = {
     'HCCDP-AI',
     'HCCDA-AI',
   ],
-  specialties: ['NLP', 'Agentic AI', 'AI Automation'],
+  specialties: ['Agentic AI', 'LLMs', 'NLP', 'Deep Learning'],
   stats: [
-    { value: '2+', label: 'Years Experience' },
-    { value: '5+', label: 'Projects Completed' },
-    { value: '2+', label: 'Awards Won' },
+    { value: '2', label: 'Years of experience' },
+    { value: '6', label: 'Huawei certifications' },
+    { value: '3', label: 'Roles at Huawei' },
   ],
   achievements: [
-    'Top 5 MTC-AIC2 Competition',
+    '5th MTC-AIC2 · Arabic speech',
     'Top 8 Huawei Spark Infinity',
-    'HCIA-AI Certified',
-    'HCDG Organizer',
+    'HCIP-AI Huawei certified',
+    'HCDG Organizer · 2024–26',
   ],
   bio: [
-    'Results-driven Data Scientist with 2 years of experience in Machine Learning, Deep Learning, Natural Language Processing, and Data Science. Skilled in extracting insights and building data-driven solutions with a focus on Agentic AI & LLMs.',
-    'Proven track record of leading teams to success, including achieving Top 5 in MTC-AIC2 AI Competition for Speech Recognition Systems and Top 8 in Huawei Spark Infinity North Africa 2024 for Supply Chain AI Solutions.',
-    'Currently working as an AI Solution Architect at Huawei SA Team, designing and deploying advanced AI systems and NLP solutions for enterprise customers. Leading proof-of-concept (PoC) projects, conducting technical deep dives, and collaborating with sales teams to deliver cutting-edge AI solutions.',
+    'I earned a BSc in Artificial Intelligence at Kafr Elsheikh University (2021–2025). For my graduation project, I led a team building a chatbot that retrieves authenticated hadiths and explains them. We fine-tuned Qwen 2.5 and used LangChain and Qdrant for retrieval.',
+    'I led a team to fifth place at MTC-AIC2 with a speech recognition system for Modern Standard Arabic and Egyptian dialects. Another team I led reached the top eight at Huawei Spark Infinity North Africa 2024 with a supply chain solution.',
+    'Alongside my work at Huawei Cloud, I take on freelance NLP projects through Upwork, Khamsat and LinkedIn. I’ve also taught AI and mentored students on their graduation projects. My goal is to become a technical team leader and help other engineers grow.',
   ],
 }
 export const experience = [
   {
-    role: 'AI Solution Architect',
-    company: 'Huawei Cloud SA Team',
-    period: 'May 2026 - Present',
+    role: 'Presales Cloud and AI Solution Architect',
+    company: 'Huawei Cloud · Egypt Team',
+    period: 'Oct 2026 – Present',
     description:
-      'Designing and deploying advanced AI systems and NLP solutions for enterprise customers. Leading proof-of-concept (PoC) projects, conducting technical deep dives, and collaborating with sales teams to deliver cutting-edge AI solutions.',
+      'I lead AI projects for enterprise clients in Egypt, from technical consultations to proofs of concept. I design cloud infrastructure for their language models and machine learning workloads.',
+  },
+  {
+    role: 'Presales Cloud Solution Architect Assistant',
+    company: 'Huawei Cloud · Regional Team',
+    period: 'May 2026 – Oct 2026',
+    description:
+      'I led proofs of concept for customers and partners across North Africa, integrating LLMs into workflows with ModelArts and MaaS.',
   },
   {
     role: 'AI Engineer',
-    company: 'Huawei Cloud Ecosystem Team',
-    period: 'Oct 2025 - May 2026',
+    company: 'Huawei Cloud · Overseas Team',
+    period: 'Oct 2025 – May 2026',
     description:
-      'Full-time AI development, NLP systems, LLM integration, and cloud-native solutions.',
-  },
-  {
-    role: 'Freelance NLP Consultant',
-    company: 'upwork , Mostaql & khamsat',
-    period: '2024 - present',
-    description:
-      'Providing NLP consulting and development services to clients worldwide, specializing in chatbots, Agentic AI Solutions, and custom NLP solutions.',
+      'I built NLP systems and chatbots, fine-tuned language models and automated deployment through MLOps pipelines.',
   },
 ]
-
-export const skillCategories = [
+export const otherWork = [
   {
-    title: 'AI Technologies',
-    skills: [
-      'Machine Learning',
-      'Deep Learning',
-      'NLP',
-      'TTS',
-      'STT',
-      'LLMs',
-      'Agentic AI',
-      'RAG',
-      'Fine-tuning',
-      'Prompt Engineering',
-    ],
+    role: 'Freelance NLP Engineer',
+    company: 'Upwork, Khamsat & LinkedIn',
+    period: 'Ongoing',
   },
   {
-    title: 'Programming',
-    skills: ['Python', 'javaScript', 'SQL', 'Bash', 'HTML/CSS', 'Git', 'Linux'],
+    role: 'AI Instructor',
+    company: 'Shabab Mobtakeron · Part-time',
+    period: 'Oct 2024 – Apr 2025',
+    description:
+      'I taught AI and deep learning, tracked student progress and supervised graduation projects.',
   },
   {
-    title: 'Frameworks & Tools',
-    skills: [
-      'PyTorch',
-      'TensorFlow',
-      'Mindspore',
-      'Hugging Face',
-      'LangChain',
-      'Transformers',
-      'OpenAI',
-      'FastAPI',
-      'Restfull API',
-      'django',
-      'Flask',
-      'Streamlit',
-      'Gradio',
-      'Qdrant',
-      'Milvus',
-      'Faiss',
-      'pinecone',
-      'W&b',
-      'TensorBoard',
-      'Jupyter',
-    ],
+    role: 'Business Intelligence Development Trainee',
+    company: 'Information Technology Institute (ITI)',
+    period: 'Jul 2024 – Sep 2024',
+    description:
+      'I worked on data warehouses, advanced SQL and interactive dashboards in Power BI and Tableau.',
   },
   {
-    title: 'Cloud & MLOps',
-    skills: [
-      'Huawei Cloud',
-      'Azure',
-      'Docker',
-      'MLflow',
-      'Git/GitHub',
-      'CI/CD',
-      'Cloud-Native AI',
-      'AI Model Deployment',
-      'AI Model Monitoring',
-      'AI Model Scaling',
-    ],
+    role: 'Data Engineering Trainee',
+    company: 'Digital Egypt Pioneers Initiative (DEPI)',
+    period: 'Jul 2024 – Oct 2024',
+    description:
+      'I used SQL and Python for data engineering and applied MLflow and Hugging Face in machine learning workflows.',
+  },
+  {
+    role: 'Huawei Cloud Developer Group Organizer',
+    company: 'HCDG · Volunteer',
+    period: 'Dec 2024 – May 2026',
+    description:
+      'I promoted developer certifications and helped organize university workshops, hackathons and seminars.',
+  },
+  {
+    role: 'Alpha and Beta Ambassador',
+    company: 'Microsoft Learn Student Ambassadors · Volunteer',
+    period: 'Sep 2024 – Oct 2025',
+    description:
+      'I shared data science, AI and cloud skills through workshops, events and collaborative projects.',
   },
 ]
 

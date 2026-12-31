@@ -4,10 +4,6 @@ import {
   ArrowUpRight,
   Check,
   Star,
-  Braces,
-  BrainCircuit,
-  Cloud,
-  Code2,
   Compass,
   Github,
   Linkedin,
@@ -24,13 +20,13 @@ import {
   projects,
   articles,
   services,
-  skillCategories,
   testimonials,
 } from './portfolio'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
 import Experience from './Experience'
+import Skills from './Skills'
 
 function Tags({ items }: { items: string[] }) {
   return (
@@ -325,7 +321,6 @@ export default function Content({
   chat: ChatProps
 }) {
   const article = articles.find((a) => a.slug === slug)
-  const skillIcons = [BrainCircuit, Code2, Braces, Cloud]
   const serviceIcons = [Compass, MessagesSquare, Workflow]
   const [selected, setSelected] = useState<number | null>(null)
   const booking = useRef<HTMLDivElement>(null)
@@ -368,7 +363,9 @@ export default function Content({
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={paths.huawei} />
             </svg>
-            <h3>Huawei Cloud Developer Group (HCDG) Organizer</h3>
+            <h3>
+              Huawei Cloud Developer Group Organizer · Dec 2024 – May 2026
+            </h3>
           </div>
           <div className="collection three">
             {profile.certifications.map((c) => (
@@ -391,24 +388,7 @@ export default function Content({
         </>
       )
     case 'skills':
-      return (
-        <>
-          <div className="collection two skillGrid">
-            {skillCategories.map((c, i) => {
-              const Icon = skillIcons[i]
-              return (
-                <section className="tile" key={c.title}>
-                  <h3>
-                    <Icon />
-                    {c.title}
-                  </h3>
-                  <Tags items={c.skills} />
-                </section>
-              )
-            })}
-          </div>
-        </>
-      )
+      return <Skills />
     case 'experience':
       return <Experience />
     case 'services':
