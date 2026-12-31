@@ -196,7 +196,7 @@ footer span,
 .intro {
   top: 18.9%;
   width: 36%;
-  animation: rise 0.75s both;
+  animation: rise 0.46s both;
 }
 .specialty {
   font-weight: bold;
@@ -405,6 +405,7 @@ footer a svg:last-child {
   user-select: none;
 }
 .night .brain {
+  height: auto;
   width: 85%;
   left: 7.5%;
   top: 16.5%;
@@ -631,7 +632,7 @@ footer a svg:last-child {
 }
 @keyframes rise {
   from {
-    opacity: 0;
+    opacity: 0.48;
     transform: translateY(14px);
   }
 }
@@ -1335,7 +1336,8 @@ footer a {
   }
 }
 
-.top .switch, .top .topCta {
+.top .switch,
+.top .topCta {
   flex: none;
   min-height: 44px;
   white-space: nowrap;
@@ -1351,7 +1353,25 @@ footer a {
   background: var(--jade);
   color: var(--lit);
 }
-.day { color-scheme: light; }
+.day {
+  color-scheme: light;
+}
 @media (max-width: 360px) {
-  .top .wordmark {width: min(31cqw, 108px)}
+  .top .wordmark {
+    width: min(31cqw, 108px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cosmos {
+    animation: skyDrift 18s ease-in-out infinite alternate;
+  }
+}
+@keyframes skyDrift {
+  from {
+    transform: translate3d(-0.45%, 0.35%, 0) scale(1.015);
+  }
+  to {
+    transform: translate3d(0.45%, -0.35%, 0) scale(1.025);
+  }
 }

@@ -37,6 +37,7 @@ import {
 import { paths } from './marks'
 import { profile } from './profile'
 import Cosmos from './Cosmos'
+import Sculpture from './Orbit'
 import type { Turn } from './Guide'
 import './App.css'
 import './Sections.css'
@@ -59,10 +60,6 @@ const secondary = {
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
 const Content = lazy(loadContent)
-const Sculpture = lazy(() =>
-  import('./Orbit').catch(() => ({ default: () => <></> })),
-)
-
 function Galaxy({
   night,
   explore,
@@ -202,6 +199,9 @@ function Galaxy({
       <div className="visual" aria-hidden="true">
         <img
           className="brain"
+          decoding="async"
+          width={night ? 1360 : undefined}
+          height={night ? 907 : undefined}
           ref={poster}
           alt=""
           src={night ? '/aurora.webp' : '/universe.webp'}
@@ -209,17 +209,15 @@ function Galaxy({
         />
       </div>
       {loadBrain && (
-        <Suspense fallback={null}>
-          <Sculpture
-            pose={pose}
-            night={night}
-            expanded={explore}
-            focus={target ? [target[2], target[3]] : null}
-            paused={paused}
-            covered={covered}
-            onReady={setReady}
-          />
-        </Suspense>
+        <Sculpture
+          pose={pose}
+          night={night}
+          expanded={explore}
+          focus={target ? [target[2], target[3]] : null}
+          paused={paused}
+          covered={covered}
+          onReady={setReady}
+        />
       )}
       <svg className="tracks" viewBox="0 0 860 720" aria-hidden="true">
         <ellipse cx="432" cy="356" rx="348" ry="287" strokeDasharray="1 9" />

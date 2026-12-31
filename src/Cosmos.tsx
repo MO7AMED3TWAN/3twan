@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// One transparent canvas for stars and strands instead of hundreds of animated DOM elements.
+// Rasterize once per size/theme. The compositor handles the ambient drift.
 export default function Cosmos({
   night,
   paused,
@@ -13,7 +13,6 @@ export default function Cosmos({
     const canvas = ref.current!,
       ctx = canvas.getContext('2d')
     if (!ctx) return
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let seed = 94
     const rand = () => {
       seed = (seed * 16807) % 2147483647
@@ -25,37 +24,21 @@ export default function Cosmos({
       size: rand() ** 3,
       phase: rand() * 6.28,
     }))
-    let w = 1,
-      h = 1,
-      last = 0,
-      frame = 0,
-      x = 0,
-      y = 0,
-      px = 0,
-      py = 0
-    function pointer(e: PointerEvent) {
-      px = e.clientX / innerWidth - 0.5
-      py = e.clientY / innerHeight - 0.5
-    }
-    const draw = (ms: number) => {
-      const moving = !motion.matches && !paused
-      const t = moving ? ms * 0.0004 : 0
-      if (moving) {
-        frame = requestAnimationFrame(draw)
-        if (ms - last < 65) return
-      }
-      last = ms
-      x += (px - x) * 0.065
-      y += (py - y) * 0.065
-      ctx.clearRect(0, 0, w, h)
+    const resize = () => {
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      const ratio = Math.min(devicePixelRatio, 1.25, 1800 / Math.max(1, w))
+      canvas.width = w * ratio
+      canvas.height = h * ratio
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       const mobile = w < 850
       for (let i = 0; i < (mobile ? 175 : 420); i++) {
         const s = sparks[i],
           r = 0.33 + s.size * 0.98
-        const u = s.x * w + (x * 26 + Math.sin(t + s.phase) * 6) * s.size
-        const v = s.y * h + (y * 23 + Math.cos(t + s.phase) * 5) * s.size
+        const u = s.x * w + Math.sin(s.phase) * 6 * s.size
+        const v = s.y * h + Math.cos(s.phase) * 5 * s.size
         ctx.globalAlpha =
-          (0.4 + 0.22 * Math.sin(t * 2 + s.phase)) *
+          (0.4 + 0.22 * Math.sin(s.phase)) *
           (night ? 1 : 0.52) *
           (u < w * 0.37 ? 0.5 : 1)
         ctx.fillStyle = i % 4 === 0 ? '#fcc48d' : night ? '#aaf4ec' : '#008679'
@@ -85,8 +68,8 @@ export default function Cosmos({
           const a = j / 92
           const v =
             0.835 +
-            0.038 * Math.cos(a * 10 + t * 0.8 + p * 3) +
-            0.025 * Math.sin(a * 16 + p * 4 + t * 0.6) +
+            0.038 * Math.cos(a * 10 + p * 3) +
+            0.025 * Math.sin(a * 16 + p * 4) +
             0.07 * (p - 0.5) -
             0.28 * Math.pow(a, 8)
           const b = h * (mobile ? 0.69 + (v - 0.75) * 0.6 : v)
@@ -97,31 +80,16 @@ export default function Cosmos({
       }
       ctx.globalAlpha = 1
     }
-    const resize = () => {
-      cancelAnimationFrame(frame)
-      const ratio = Math.min(
-        devicePixelRatio,
-        1.25,
-        1800 / Math.max(1, canvas.clientWidth),
-      )
-      w = canvas.clientWidth
-      h = canvas.clientHeight
-      canvas.width = w * ratio
-      canvas.height = h * ratio
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      last = -100
-      draw(performance.now())
-    }
     const obs = new ResizeObserver(resize)
     obs.observe(canvas)
-    window.addEventListener('pointermove', pointer)
-    motion.addEventListener('change', resize)
-    return () => {
-      obs.disconnect()
-      cancelAnimationFrame(frame)
-      window.removeEventListener('pointermove', pointer)
-      motion.removeEventListener('change', resize)
-    }
-  }, [night, paused])
-  return <canvas ref={ref} className="cosmos" aria-hidden="true" />
+    return () => obs.disconnect()
+  }, [night])
+  return (
+    <canvas
+      ref={ref}
+      className="cosmos"
+      aria-hidden="true"
+      style={{ animationPlayState: paused ? 'paused' : 'running' }}
+    />
+  )
 }
