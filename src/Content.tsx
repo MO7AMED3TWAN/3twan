@@ -1,11 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
   Check,
   Star,
-  ArrowRight,
-  BadgeCheck,
   Braces,
   BrainCircuit,
   Cloud,
@@ -14,10 +12,8 @@ import {
   Github,
   Linkedin,
   MessagesSquare,
-  Network,
   Quote,
   Sparkle,
-  Trophy,
   Workflow,
   Mail,
   MessageSquare,
@@ -34,6 +30,7 @@ import {
 } from './portfolio'
 import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
+import About from './About'
 
 function Tags({ items }: { items: string[] }) {
   return (
@@ -51,7 +48,7 @@ function Tags({ items }: { items: string[] }) {
     </ul>
   )
 }
-function Contact({ service }: { service?: string }) {
+function Booking({ service }: { service?: string }) {
   const [status, setStatus] = useState('')
   const [length, setLength] = useState(0)
   const busy = status === 'Sending…'
@@ -95,6 +92,58 @@ function Contact({ service }: { service?: string }) {
   }
 
   return (
+    <div className="tile booking">
+      <h3>Book a consultation</h3>
+      <form onSubmit={send} className="consult">
+        <label>
+          {'Your name'}
+          <input name="name" autoComplete="name" required />
+        </label>
+        <label>
+          {'Email address'}
+          <input name="email" type="email" autoComplete="email" required />
+        </label>
+        <label>
+          {'Project type'}
+          <select
+            name="project_type"
+            required
+            defaultValue={services[Number(service)]?.title || ''}
+          >
+            <option value="">{'Select a service'}</option>
+            {services.map((s) => (
+              <option key={s.title}>{s.title}</option>
+            ))}
+            <option>Other</option>
+          </select>
+        </label>
+        <label>
+          {'Preferred date (optional)'}
+          <input name="preferred_date" type="date" />
+        </label>
+        <label className="wide">
+          {'Project details'} · {length}/500
+          <textarea
+            minLength={10}
+            maxLength={500}
+            required
+            name="message"
+            rows={4}
+            onChange={(e) => setLength(e.target.value.length)}
+          />
+        </label>
+        <button className="pill wide" disabled={busy}>
+          {'Request consultation'} <ArrowUpRight />
+        </button>
+        <span className="wide" role="status">
+          {status}
+        </span>
+      </form>
+    </div>
+  )
+}
+function Contact({ service }: { service?: string }) {
+  return (
     <div className="split contactPage">
       <aside className="contactIntro">
         <small>Available for projects</small>
@@ -125,54 +174,7 @@ function Contact({ service }: { service?: string }) {
           </a>
         </div>
       </aside>
-      <div className="tile booking">
-        <h3>Book a consultation</h3>
-        <form onSubmit={send} className="consult">
-          <label>
-            {'Your name'}
-            <input name="name" autoComplete="name" required />
-          </label>
-          <label>
-            {'Email address'}
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            {'Project type'}
-            <select
-              name="project_type"
-              required
-              defaultValue={services[Number(service)]?.title || ''}
-            >
-              <option value="">{'Select a service'}</option>
-              {services.map((s) => (
-                <option key={s.title}>{s.title}</option>
-              ))}
-              <option>Other</option>
-            </select>
-          </label>
-          <label>
-            {'Preferred date (optional)'}
-            <input name="preferred_date" type="date" />
-          </label>
-          <label className="wide">
-            {'Project details'} · {length}/500
-            <textarea
-              minLength={10}
-              maxLength={500}
-              required
-              name="message"
-              rows={4}
-              onChange={(e) => setLength(e.target.value.length)}
-            />
-          </label>
-          <button className="pill wide" disabled={busy}>
-            {'Request consultation'} <ArrowUpRight />
-          </button>
-          <span className="wide" role="status">
-            {status}
-          </span>
-        </form>
-      </div>
+      <Booking service={service} />{' '}
     </div>
   )
 }
@@ -325,6 +327,24 @@ export default function Content({
   const article = articles.find((a) => a.slug === slug)
   const skillIcons = [BrainCircuit, Code2, Braces, Cloud]
   const serviceIcons = [Compass, MessagesSquare, Workflow]
+  const [selected, setSelected] = useState<number | null>(null)
+  const booking = useRef<HTMLDivElement>(null)
+  function startConsultation(index: number) {
+    setSelected(index)
+    requestAnimationFrame(() => {
+      const form = booking.current
+      if (!form) return
+      const select = form.querySelector('select')
+      if (select) select.value = services[index].title
+      form.querySelector('input')?.focus({ preventScroll: true })
+      form.scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      })
+    })
+  }
   switch (section) {
     case 'assistant':
       return (
@@ -340,52 +360,7 @@ export default function Content({
     case 'contact':
       return <Contact service={slug} />
     case 'about':
-      return (
-        <article className="aboutPage">
-          <div className="split profileBlock">
-            <figure className="portrait">
-              <img src="/about.jpg" alt="Mohamed Atwan" />
-              <figcaption>
-                <b>Mohamed Atwan</b>
-                <span>AI Engineer &amp; NLP Specialist</span>
-              </figcaption>
-            </figure>
-            <div className="sectionCopy">
-              <Tags items={profile.specialties} />
-              <h3 className="headline">
-                We Can Change The World <em>Through Data</em>
-              </h3>
-              <div className="stats">
-                {profile.stats.map((s) => (
-                  <div key={s.label}>
-                    <strong>{s.value}</strong>
-                    {s.label}
-                  </div>
-                ))}
-              </div>
-              {profile.bio.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-              <div className="links">
-                <a className="pill" href="#projects">
-                  Explore my work <ArrowUpRight />
-                </a>
-                <a className="back" href="#contact">
-                  Get in touch <ArrowUpRight />
-                </a>
-              </div>
-            </div>
-          </div>
-          <ul className="honors">
-            {profile.achievements.map((a, i) => (
-              <li key={a}>
-                {i < 2 ? <Trophy /> : i === 2 ? <BadgeCheck /> : <Network />}
-                {a}
-              </li>
-            ))}
-          </ul>
-        </article>
-      )
+      return <About />
     case 'certificates':
       return (
         <>
@@ -412,9 +387,6 @@ export default function Content({
             >
               View CV <ArrowUpRight />
             </a>
-            <a className="back" href="#experience">
-              Experience <ArrowRight />
-            </a>
           </div>
         </>
       )
@@ -435,11 +407,6 @@ export default function Content({
               )
             })}
           </div>
-          <div className="links">
-            <a className="pill" href="#experience">
-              Experience <ArrowUpRight />
-            </a>
-          </div>
         </>
       )
     case 'experience':
@@ -457,35 +424,39 @@ export default function Content({
               </section>
             ))}
           </div>
-          <div className="links">
-            <a className="pill" href="#certificates">
-              <Award />
-              Huawei certifications <ArrowUpRight />
-            </a>
-          </div>
         </>
       )
     case 'services':
       return (
-        <div className="collection three servicesGrid">
-          {services.map((s, i) => {
-            const Icon = serviceIcons[i]
-            return (
-              <div className="tile entry" key={s.title}>
-                <div className="serviceArt">
-                  <LineArt variant={i} />
-                  <Icon />
+        <>
+          <div className="collection three servicesGrid">
+            {services.map((s, i) => {
+              const Icon = serviceIcons[i]
+              return (
+                <div className="tile entry" key={s.title}>
+                  <div className="serviceArt">
+                    <LineArt variant={i} />
+                    <Icon />
+                  </div>
+                  <h3>{s.title}</h3>
+                  <p>{s.description}</p>
+                  <Features items={s.features} />
+                  <button
+                    className="back textAction"
+                    onClick={() => startConsultation(i)}
+                  >
+                    Get started <ArrowUpRight />
+                  </button>
                 </div>
-                <h3>{s.title}</h3>
-                <p>{s.description}</p>
-                <Features items={s.features} />
-                <a className="back textAction" href={'#contact/' + i}>
-                  Get started <ArrowUpRight />
-                </a>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+          {selected !== null && (
+            <div className="serviceBooking" ref={booking}>
+              <Booking service={String(selected)} />
+            </div>
+          )}
+        </>
       )
     case 'testimonials':
       return (

@@ -115,9 +115,7 @@ dialog.leaving::backdrop {
   letter-spacing: -0.012em;
 }
 .panelHead,
-.panelHead nav,
 .sectionTitle,
-.panelHead a,
 .closePanel,
 .sectionSymbol,
 .panel h3 svg,
@@ -127,7 +125,6 @@ dialog.leaving::backdrop {
 .panel .pill,
 .direct a,
 .features li,
-.honors li,
 .rating,
 .credentialIntro,
 .initials,
@@ -148,7 +145,6 @@ dialog.leaving::backdrop {
   margin-right: auto;
 }
 .sectionSymbol,
-.pager a,
 .closePanel,
 .initials {
   border-radius: 50%;
@@ -180,19 +176,6 @@ dialog.leaving::backdrop {
 .panel h3 {
   font-size: clamp(24px, 1.92vw, 40px);
 }
-.pager {
-  gap: 0.9em;
-}
-.pager span {
-  font-size: 0.87em;
-  color: var(--soft);
-  font-variant-numeric: tabular-nums;
-  word-spacing: 0.28em;
-}
-.pager b {
-  color: var(--ink);
-}
-.panelHead a,
 .closePanel {
   border: 1px solid var(--line);
 }
@@ -205,11 +188,6 @@ dialog.leaving::backdrop {
 .closePanel svg {
   width: 1.36em;
   height: 1.36em;
-}
-.pager a:hover {
-  color: var(--jade);
-  border-color: var(--jade);
-  background: var(--wash);
 }
 .closePanel:hover {
   background: var(--jade);
@@ -372,88 +350,10 @@ dialog.leaving .panelBody {
 .sectionCopy {
   max-width: 75ch;
 }
-.portrait {
-  isolation: isolate;
-  border-radius: 1.25em;
-  overflow: hidden;
-  position: relative;
-  background: #031118;
-  box-shadow: 0 14px 40px #001e2318;
-  align-self: stretch;
-  min-height: 32vw;
-}
-.portrait img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 58% 20%;
-  z-index: -1;
-}
-.portrait figcaption {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 5.4em 1.8em 1.65em;
-  background: linear-gradient(transparent, #021517b8 50%, #021517ee);
-  color: #fff;
-}
-.portrait figcaption b {
-  font-size: 1.8em;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-  display: block;
-}
-.portrait figcaption span {
-  display: block;
-  color: #a6f4e3;
-  margin-top: 0.32em;
-  font-size: 0.94em;
-}
-.stats {
-  display: flex;
-  padding: 1.1em 0;
-  margin: 1.5em 0;
-  border-block: 1px solid var(--line);
-  font-size: 0.88em;
-  color: var(--soft);
-}
-.stats > div {
-  flex: auto;
-}
-.stats > div + div {
-  padding-left: 2.1em;
-  border-left: 1px solid var(--line);
-}
-.stats strong {
-  font-size: 2.06em;
-  letter-spacing: -0.05em;
-  line-height: 1.2;
-  color: var(--jade);
-  display: block;
-}
-.honors {
-  display: flex;
-  gap: 1em 1.6em;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-top: 2em;
-  padding-top: 1.45em;
-  border-top: 1px solid var(--line);
-  font-weight: 700;
-  font-size: 0.9em;
-}
-.honors li {
-  gap: 0.58em;
-}
-.honors svg,
 .rating,
 .credentialIntro svg,
 .cert svg {
   color: var(--accent);
-}
-.honors svg {
-  width: 1.4em;
-  height: 1.4em;
 }
 .collection {
   display: grid;
@@ -889,16 +789,17 @@ dialog.leaving .panelBody {
   color: var(--lit);
   border-radius: 1em 1em 0.2em 1em;
 }
-.thread .back {
-  font-size: 0.92em;
-  margin: 0 0 1em 0.5em;
+.serviceBooking {
+  margin-top: 1.55em;
+  scroll-margin-top: 1em;
+}
+.serviceBooking .booking {
+  max-width: 920px;
+  margin: auto;
 }
 @media (min-width: 1700px) {
   .sectionCopy {
     max-width: none;
-  }
-  .portrait {
-    min-height: 560px;
   }
 }
 @media (max-width: 1120px) {
@@ -911,25 +812,6 @@ dialog.leaving .panelBody {
   .timeline .entry {
     grid-template-columns: 0.75fr 0.96fr 1.3fr;
     gap: 1.3em;
-  }
-  .profileBlock {
-    grid-template-columns: 1fr 1.74fr;
-    align-items: start;
-  }
-  .portrait {
-    align-self: start;
-    aspect-ratio: 0.69;
-    position: sticky;
-    top: 0.3em;
-  }
-  .portrait figcaption {
-    padding: 5em 1.2em 1.3em;
-  }
-  .portrait figcaption b {
-    font-size: 1.57em;
-  }
-  .stats > div + div {
-    padding-left: 1.22em;
   }
 }
 @media (max-width: 950px) {
@@ -950,8 +832,7 @@ dialog.leaving .panelBody {
   .detailSplit {
     grid-template-columns: 1fr;
   }
-  .articleIntro,
-  .portrait {
+  .articleIntro {
     position: relative;
     top: 0;
   }
@@ -988,8 +869,7 @@ dialog.leaving .panelBody {
     padding: 0;
     justify-content: start;
   }
-  .contactPage,
-  .profileBlock {
+  .contactPage {
     grid-template-columns: 1fr;
   }
   .contactPage {
@@ -999,18 +879,6 @@ dialog.leaving .panelBody {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0 1.4em;
-  }
-  .profileBlock {
-    gap: 1.6em;
-  }
-  .portrait {
-    aspect-ratio: auto;
-    height: 31vh;
-    min-height: 235px;
-    max-height: 345px;
-  }
-  .portrait img {
-    object-position: center 21%;
   }
   .sectionCopy,
   .prose {
@@ -1058,16 +926,9 @@ dialog.leaving .panelBody {
     width: 1.17em;
     height: 1.17em;
   }
-  .panelHead nav {
-    gap: 4px;
-  }
-  .pager a,
   .closePanel {
     width: 2.38em;
     height: 2.38em;
-  }
-  .panelHead nav span {
-    display: none;
   }
   .panelBody {
     padding-block: 1.12em;
@@ -1111,21 +972,6 @@ dialog.leaving .panelBody {
   }
   .voiceArt {
     display: none;
-  }
-  .stats {
-    gap: 0.55em;
-    line-height: 1.3;
-    font-size: 0.81em;
-  }
-  .stats > div + div {
-    padding-left: 1em;
-  }
-  .stats strong {
-    margin-bottom: 0.2em;
-  }
-  .honors {
-    display: grid;
-    gap: 1em;
   }
   .panel .tags {
     font-size: 0.8em;
@@ -1182,24 +1028,6 @@ dialog.leaving .panelBody {
   .guide input {
     padding-inline: 0.6em;
   }
-  .profileBlock {
-    gap: 1.16em;
-  }
-  .profileBlock .headline {
-    margin-top: 0.68em;
-  }
-  .portrait {
-    height: clamp(245px, 70vw, 325px);
-  }
-  .portrait img {
-    object-position: center 18%;
-  }
-  .portrait figcaption {
-    padding: 5em 1.25em 1.13em;
-  }
-  .portrait figcaption span {
-    font-size: 0.85em;
-  }
   .panel :is(.panelBody, .thread, textarea)::-webkit-scrollbar {
     width: 4px;
   }
@@ -1211,24 +1039,12 @@ dialog.leaving .panelBody {
   .panelHead {
     padding-inline: 0.86em;
   }
-  .panelHead nav {
-    gap: 3px;
-  }
   .panel .tags {
     font-size: 0.76em;
     gap: 0.4em;
   }
   .panel .tags li {
     padding: 0.3em 0.65em;
-  }
-  .portrait figcaption b {
-    font-size: 1.41em;
-  }
-  .stats {
-    font-size: 0.76em;
-  }
-  .stats > div + div {
-    padding-left: 0.6em;
   }
   .booking {
     padding: 0.86em;
@@ -1248,7 +1064,6 @@ dialog.leaving .panelBody {
   .sectionTitle h2 {
     font-size: 19.5px;
   }
-  .pager a,
   .closePanel {
     width: 2.14em;
     height: 2.14em;

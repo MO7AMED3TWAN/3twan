@@ -30,8 +30,6 @@ import {
   MousePointerClick,
   Shrink,
   Sparkle,
-  ChevronLeft,
-  ChevronRight,
   Bot,
 } from 'lucide-react'
 import { paths } from './marks'
@@ -52,7 +50,6 @@ const panels = {
   testimonials: ['Testimonials', MessageSquareQuote, 284, 603],
   contact: ['Contact', Mail, 101, 486],
 } as const
-const order = Object.keys(panels) as (keyof typeof panels)[]
 const pages = {
   ...panels,
   assistant: ['Atwan assistant', Bot],
@@ -355,15 +352,15 @@ function App() {
   const box = useRef<HTMLDialogElement>(null)
   const origin = useRef<Element | null>(null)
   const [leaving, setLeaving] = useState(false)
-  const index = order.findIndex((id) => id === key)
-  const prev = order[(index + order.length - 1) % order.length]
-  const next = order[(index + 1) % order.length]
   const Icon = key ? pages[key][1] : UserRound
   const title = key ? pages[key][0] : ''
   useEffect(() => {
     const update = () => {
       const route = location.hash.slice(1)
-      if (box.current?.open && !Object.hasOwn(pages, route.split('/')[0])) {
+      // A section stays independent. Only its own detail routes can change in place.
+      if (box.current?.open && route.split('/')[0] !== name) {
+        if (route)
+          history.replaceState(null, '', location.pathname + location.search)
         setLeaving(true)
       } else {
         setLeaving(false)
@@ -385,7 +382,7 @@ function App() {
       window.removeEventListener('hashchange', update)
       window.removeEventListener('keydown', keyboard)
     }
-  }, [])
+  }, [name])
   const finishClose = useCallback(() => {
     box.current?.close()
     setHash('')
@@ -591,28 +588,6 @@ function App() {
                   </span>
                   <h2 id="section-heading">{title}</h2>
                 </div>
-                {index >= 0 && (
-                  <nav className="pager" aria-label="Portfolio sections">
-                    <a
-                      href={'#' + prev}
-                      aria-label={'Previous section, ' + panels[prev][0]}
-                      title={panels[prev][0]}
-                    >
-                      <ChevronLeft />
-                    </a>
-                    <span>
-                      <b>{String(index + 1).padStart(2, '0')}</b> /{' '}
-                      {String(order.length).padStart(2, '0')}
-                    </span>
-                    <a
-                      href={'#' + next}
-                      aria-label={'Next section, ' + panels[next][0]}
-                      title={panels[next][0]}
-                    >
-                      <ChevronRight />
-                    </a>
-                  </nav>
-                )}
                 <button
                   className="closePanel"
                   aria-label="Close"

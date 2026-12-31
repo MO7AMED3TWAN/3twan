@@ -126,8 +126,8 @@ function lookup(input: string, ar: boolean) {
       /\bcv\b|resume|سيرته|السيره|السيرة|سي في/,
       'certificates',
       t(
-        'You can open Mohamed’s CV from the certifications panel.',
-        'تقدر تفتح السيرة الذاتية لمحمد من قسم الشهادات.',
+        'Close this chat and select View CV on the home screen.',
+        'اقفل الشات واختار View CV من الصفحة الرئيسية.',
       ),
     ],
     [
@@ -203,11 +203,6 @@ export default function Guide({ turns, setTurns }: ChatProps) {
       utterance.lang = lang
       speechSynthesis.speak(utterance)
     }
-    if (
-      reply.target &&
-      /^(?:open |go to |take me to |افتح |وديني )/i.test(input)
-    )
-      window.location.assign('#' + reply.target)
   }
   function dictate() {
     if (!recognition) return
@@ -246,17 +241,12 @@ export default function Guide({ turns, setTurns }: ChatProps) {
       <small>English &amp; Arabic · Portfolio search</small>
       {!turns.length && <h3>What would you like to know about Mohamed?</h3>}
       <div className="thread" ref={thread} role="log" aria-label="Conversation">
-        {turns.map(({ input, answer, target, arabic }, i) => (
+        {turns.map(({ input, answer, arabic }, i) => (
           <div key={i} lang={arabic ? 'ar' : 'en'}>
             <p className="question" dir="auto">
               {input}
             </p>
             <p dir={arabic ? 'rtl' : 'ltr'}>{answer}</p>
-            {target && (
-              <a href={'#' + target} className="back" lang="en">
-                View {target.includes('/') ? 'project' : target} ↗
-              </a>
-            )}
           </div>
         ))}
       </div>
