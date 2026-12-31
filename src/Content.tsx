@@ -110,7 +110,7 @@ export default function Content({
     case 'experience':
       return <Experience />
     case 'services':
-      return <Services />
+      return <Services slug={slug} />
     case 'testimonials':
       return <Testimonials />
     case 'blog':

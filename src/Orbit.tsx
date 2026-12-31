@@ -126,7 +126,7 @@ const pointFragment = `
    gl_FragColor=vec4(light,opacity*power);
  }`
 
-function sceneFor(data: ArrayBuffer, night: boolean) {
+function sceneFor(data: ArrayBuffer, night: boolean, compact: boolean) {
   const scene = new Scene(),
     shell = unpack(data)
   const uniforms = {
@@ -202,7 +202,7 @@ function sceneFor(data: ArrayBuffer, night: boolean) {
   }
   const dust = layer(brain, false, 0.83)
   const pos = shell.getAttribute('position')
-  for (let i = 0; i < pos.count; i++) {
+  for (let i = 0; i < pos.count; i += compact ? 2 : 1) {
     const k = 1 + rand() ** 5 * 0.16
     dust.add(
       pos.getX(i) * k,
@@ -216,7 +216,7 @@ function sceneFor(data: ArrayBuffer, night: boolean) {
   dust.finish()
   // Narrow illuminated rings pass in front of and behind the opaque cortex.
   const orbit = layer(ring, false, 0.98)
-  for (let i = 0; i < 8800; i++) {
+  for (let i = 0; i < (compact ? 4900 : 8800); i++) {
     const a = tau * rand(),
       width = i % 6 === 0 ? 0.083 : 0.005
     const r = (i % 4 ? 1.19 : 1.235) + bell() * width
@@ -240,7 +240,7 @@ function sceneFor(data: ArrayBuffer, night: boolean) {
     )
   orbit.finish()
   const galaxy = layer(spiral, true, 0.84)
-  for (let i = 0; i < 12900; i++) {
+  for (let i = 0; i < (compact ? 6700 : 12900); i++) {
     const t = rand(),
       r = 0.62 * t ** 1.45,
       a = 5.6 * t + (tau * (i % 3)) / 3 + bell() * 0.54
@@ -261,6 +261,13 @@ function sceneFor(data: ArrayBuffer, night: boolean) {
     ring,
     spiral,
     uniforms,
+    setNight(dark: boolean) {
+      uniforms.night.value = Number(dark)
+      for (const { material } of layers) {
+        if (material.depthTest)
+          material.blending = dark ? AdditiveBlending : NormalBlending
+      }
+    },
     dispose() {
       for (const item of [brain, ...layers]) {
         item.geometry.dispose()
@@ -284,7 +291,7 @@ export default function Orbit(props: Props) {
   useEffect(() => {
     latest.current = props
   }, [props])
-  const { night, onReady } = props
+  const { onReady } = props
   useEffect(() => {
     const host = node.current!
     let stopped = false,
@@ -295,10 +302,13 @@ export default function Orbit(props: Props) {
       if (!stopped) initialise()
     })
     function initialise() {
+      const compact =
+        host.clientWidth < 600 || navigator.hardwareConcurrency <= 4
       const gl = canvas.getContext('webgl2', {
         alpha: true,
-        antialias: true,
+        antialias: !compact,
         powerPreference: 'low-power',
+        failIfMajorPerformanceCaveat: true,
       })
       if (!gl) {
         onReady(false)
@@ -313,7 +323,7 @@ export default function Orbit(props: Props) {
             canvas,
             context: gl,
             alpha: true,
-            antialias: true,
+            antialias: !compact,
           })
           const {
             scene,
@@ -321,21 +331,24 @@ export default function Orbit(props: Props) {
             spiral,
             ring,
             uniforms,
+            setNight,
             dispose: release,
-          } = sceneFor(data, night)
+          } = sceneFor(data, latest.current.night, compact)
           const cam = new PerspectiveCamera(30, 860 / 720, 0.1, 15)
           cam.position.z = 4.5
           host.appendChild(canvas)
           let dirty = true,
             visible = true
+          let quality = 1
           const size = () => {
             const w = host.clientWidth,
               h = host.clientHeight
-            const dpr = Math.min(
-              devicePixelRatio,
-              w < 600 ? 1.65 : 1.4,
-              1160 / Math.max(1, w),
-            )
+            const dpr =
+              Math.min(
+                devicePixelRatio,
+                compact ? 1.25 : 1.35,
+                (compact ? 760 : 1080) / Math.max(1, w),
+              ) * quality
             renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false)
             uniforms.px.value = Math.min(1.5, Math.max(0.63, (w * dpr) / 770))
             dirty = true
@@ -356,6 +369,7 @@ export default function Orbit(props: Props) {
             yaw = 0.22,
             pitch = 0.08,
             ready = false
+          let slowFrames = 0
           const draw = (now: number) => {
             frame = requestAnimationFrame(draw)
             const {
@@ -366,6 +380,17 @@ export default function Orbit(props: Props) {
               expanded: next,
             } = latest.current
             if (!visible || covered || now - last < 30) return
+            if (uniforms.night.value !== Number(latest.current.night)) {
+              setNight(latest.current.night)
+              dirty = true
+            }
+            // Reduce fill cost only after sustained missed frames.
+            slowFrames = !paused && now - last > 56 ? slowFrames + 1 : 0
+            if (slowFrames >= 10 && quality > 0.7) {
+              quality *= 0.82
+              slowFrames = 0
+              size()
+            }
             const dt = Math.min(0.06, (now - last) / 1000)
             last = now
             if (!paused) clock += dt
@@ -451,6 +476,6 @@ export default function Orbit(props: Props) {
       dispose()
       releaseContext()
     }
-  }, [night, onReady])
+  }, [onReady])
   return <div ref={node} className="sculpture" aria-hidden="true" />
 }

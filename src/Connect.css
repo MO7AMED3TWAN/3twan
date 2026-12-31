@@ -395,9 +395,106 @@
   }
 }
 
-.day .scCard:nth-child(3) { --sc: #494e99; }
-.day .scCard .scArt { color: #82e8da; }
-.day .scCard:nth-child(2) .scArt { color: #ffc181; }
-.day .scCard:nth-child(3) .scArt { color: #a8b7ff; }
-.day .scForm :is(select, input, textarea) { background: var(--tile); }
-.day .scSend { background: var(--jade); }
+.day .scCard:nth-child(3) {
+  --sc: #494e99;
+}
+.day .scCard .scArt {
+  color: #82e8da;
+}
+.day .scCard:nth-child(2) .scArt {
+  color: #ffc181;
+}
+.day .scCard:nth-child(3) .scArt {
+  color: #a8b7ff;
+}
+.day .scForm :is(select, input, textarea) {
+  background: var(--tile);
+}
+.day .scSend {
+  background: var(--jade);
+}
+
+.scCard {
+  transition:
+    transform 0.28s,
+    border-color 0.25s;
+}
+.scCard:hover {
+  transform: translateY(-3px);
+}
+.scCard[aria-expanded='true'] {
+  border-color: var(--sc);
+}
+.scLink svg {
+  transition:
+    transform 0.32s,
+    background 0.22s;
+}
+.scCard[aria-expanded='true'] .scLink svg {
+  transform: rotate(90deg);
+}
+.scInquiry {
+  grid-column: 1/-1;
+  outline: none;
+  scroll-margin-top: 8px;
+}
+.scInquiry:not([hidden]) {
+  animation: inquiryIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.scReturn,
+.scReturn a {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.scReturn {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 1.15em 0;
+  flex-wrap: wrap;
+}
+.scReturn strong {
+  font-size: 1.25em;
+  letter-spacing: -0.03em;
+}
+.scReturn a {
+  min-height: 44px;
+  border-radius: 99px;
+  background: var(--wash);
+  color: var(--jade);
+  font-weight: bold;
+  padding: 0.55em 1em;
+}
+.scReturn a:hover {
+  background: var(--jade);
+  color: var(--paper);
+}
+.scReturn svg {
+  width: 1.1em;
+}
+@keyframes inquiryIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@media (max-width: 1000px) {
+  .scCard:nth-child(2) {
+    order: 2;
+  }
+  .scCard:nth-child(3) {
+    order: 4;
+  }
+  .scInquiry .scForm {
+    order: -1;
+  }
+}
+.scDeck:has(.scInquiry:not([hidden])) .scArt * {
+  animation-play-state: paused;
+}
+
+/* Stable offsets during the entrance transform and on deep links. */
+.panelBody:has(.scDeck) {
+  position: relative;
+  overflow-anchor: none;
+}

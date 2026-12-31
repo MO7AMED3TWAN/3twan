@@ -10,6 +10,8 @@ import {
 } from 'react'
 import {
   ArrowUpRight,
+  ArrowLeft,
+  LayoutGrid,
   Award,
   GraduationCap,
   Blocks,
@@ -33,7 +35,7 @@ import {
   AudioLines,
 } from 'lucide-react'
 import { paths } from './marks'
-import { profile } from './portfolio'
+import { profile } from './profile'
 import Cosmos from './Cosmos'
 import type { Turn } from './Guide'
 import './App.css'
@@ -77,12 +79,34 @@ function Galaxy({
   const [active, setActive] = useState('')
   const [ready, setReady] = useState(false)
   const [loadBrain, setLoadBrain] = useState(false)
-  // Paint the static brain first. Avoid loading Three.js on unsupported devices or direct section visits.
+  // Keep the hero interactive while the poster loads. Defer GPU work until visible.
+  const poster = useRef<HTMLImageElement>(null)
   useEffect(() => {
     if (loadBrain || covered || !window.WebGL2RenderingContext) return
-    const frame = requestAnimationFrame(() => setLoadBrain(true))
-    return () => cancelAnimationFrame(frame)
-  }, [covered, loadBrain])
+    const img = poster.current!
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    if (paused || connection?.saveData) return
+    let cancelled = false
+    let timer = 0
+    const observer = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer)
+      if (entry.isIntersecting)
+        timer = window.setTimeout(() => setLoadBrain(true), 500)
+    })
+    img
+      .decode()
+      .catch(() => {})
+      .then(() => {
+        if (!cancelled) observer.observe(img)
+      })
+    return () => {
+      cancelled = true
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [covered, loadBrain, paused, night])
   const [dragging, setDragging] = useState(false)
   const pose = useRef({ pitch: 0, yaw: 0, x: 0, y: 0 })
   const grab = useRef({ id: -1, x: 0, y: 0, yaw: 0, pitch: 0, moved: false })
@@ -116,6 +140,7 @@ function Galaxy({
     recenter.current = requestAnimationFrame(tick)
   }
   function keyboard(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (window.WebGL2RenderingContext) setLoadBrain(true)
     const step = Math.PI / 9
     if (e.key === 'ArrowRight') pose.current.yaw += step
     else if (e.key === 'ArrowLeft') pose.current.yaw -= step
@@ -177,6 +202,7 @@ function Galaxy({
       <div className="visual" aria-hidden="true">
         <img
           className="brain"
+          ref={poster}
           alt=""
           src={night ? '/aurora.webp' : '/universe.webp'}
           fetchPriority="high"
@@ -233,6 +259,7 @@ function Galaxy({
         onKeyDown={keyboard}
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return
+          if (window.WebGL2RenderingContext) setLoadBrain(true)
           cancelAnimationFrame(recenter.current)
           grab.current = {
             id: e.pointerId,
@@ -325,9 +352,9 @@ function App() {
     }
   })
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      'content', night ? '#030e14' : '#fbf8f1',
-    )
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', night ? '#030e14' : '#fbf8f1')
     try {
       localStorage.setItem('atwan.theme', night ? 'dark' : 'light')
     } catch {
@@ -348,24 +375,40 @@ function App() {
   const key = Object.hasOwn(pages, name) ? (name as keyof typeof pages) : null
   const box = useRef<HTMLDialogElement>(null)
   const origin = useRef<Element | null>(null)
+  const [menu, setMenu] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [previous, setPrevious] = useState<string>(
+    history.state?.previous || '',
+  )
+  const [reverse, setReverse] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const currentIndex = useRef<number>(history.state?.portfolioIndex ?? 0)
   const Icon = key ? pages[key][1] : UserRound
   const title = key ? pages[key][0] : ''
   useEffect(() => {
     const update = () => {
       const route = location.hash.slice(1)
-      // Allow the service inquiry and browser Back without exposing general panel navigation.
-      const next = route.split('/')[0]
-      const inquiry = (name === 'services' && next === 'contact') ||
-        (name === 'contact' && next === 'services')
-      if (box.current?.open && next !== name && !inquiry) {
-        if (route)
-          history.replaceState(null, '', location.pathname + location.search)
-        setLeaving(true)
-      } else {
-        setLeaving(false)
-        setHash(route)
+      setMenu(false)
+      if (!Object.hasOwn(pages, route.split('/')[0])) {
+        if (box.current?.open) setLeaving(true)
+        return
       }
+      const back = history.state?.portfolioIndex < currentIndex.current
+      if (history.state?.portfolioIndex == null) {
+        history.replaceState(
+          {
+            ...history.state,
+            portfolioIndex: currentIndex.current + 1,
+            previous: box.current?.open ? hash : '',
+          },
+          '',
+        )
+      }
+      currentIndex.current = history.state.portfolioIndex
+      setPrevious(history.state.previous || '')
+      setReverse(back)
+      setLeaving(false)
+      setHash(route)
     }
     const keyboard = (e: KeyboardEvent) => {
       if (box.current?.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat)
@@ -382,9 +425,11 @@ function App() {
       window.removeEventListener('hashchange', update)
       window.removeEventListener('keydown', keyboard)
     }
-  }, [name])
+  }, [hash])
   const finishClose = useCallback(() => {
     box.current?.close()
+    setMenu(false)
+    setPrevious('')
     setHash('')
     setLeaving(false)
     origin.current = null
@@ -424,11 +469,12 @@ function App() {
         )
         dialog.showModal()
       }
+      if (name === 'services' && slug) return
       dialog
         .querySelector<HTMLButtonElement>('.closePanel')
         ?.focus({ preventScroll: true })
     } else dialog.close()
-  }, [title, hash])
+  }, [title, hash, name, slug])
   function close() {
     history.replaceState(null, '', location.pathname + location.search)
     setLeaving(true)
@@ -519,7 +565,12 @@ function App() {
               onPointerEnter={() => void loadContent().catch(() => {})}
               href="#assistant"
               onClick={(event) => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                if (
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                )
                   greet.current = true
               }}
               aria-keyshortcuts="/"
@@ -579,6 +630,11 @@ function App() {
           aria-labelledby="section-heading"
           onCancel={(e) => {
             e.preventDefault()
+            if (menu) {
+              setMenu(false)
+              menuButton.current?.focus()
+              return
+            }
             close()
           }}
           onClick={(e) => {
@@ -586,14 +642,81 @@ function App() {
           }}
         >
           {key && (
-            <div className="panel">
+            <div
+              className="panel"
+              data-direction={reverse ? 'back' : 'forward'}
+              onClick={(e) => {
+                const target = e.target as Element
+                if (!target.closest('.jumpToggle')) setMenu(false)
+                // Return through the existing list entry instead of pushing a duplicate.
+                if (
+                  slug &&
+                  (name === 'projects' || name === 'blog') &&
+                  previous === name &&
+                  target.closest('a')?.hash === '#' + name &&
+                  !e.metaKey &&
+                  !e.ctrlKey &&
+                  !e.shiftKey &&
+                  !e.altKey
+                ) {
+                  e.preventDefault()
+                  history.back()
+                }
+              }}
+            >
               <header className="panelHead">
-                <div className="sectionTitle">
+                {previous && previous.split('/')[0] !== name && (
+                  <button
+                    className="jumpBack"
+                    aria-label="Back to previous section"
+                    onClick={() => history.back()}
+                  >
+                    <ArrowLeft />
+                  </button>
+                )}
+                <div className="sectionTitle" key={name}>
                   <span className="sectionSymbol">
                     <Icon aria-hidden="true" />
                   </span>
                   <h2 id="section-heading">{title}</h2>
                 </div>
+                <button
+                  ref={menuButton}
+                  className="jumpToggle"
+                  aria-expanded={menu}
+                  aria-label="Sections"
+                  aria-controls="jumpLinks"
+                  onClick={() => setMenu(!menu)}
+                >
+                  <LayoutGrid />
+                  <span>Sections</span>
+                </button>
+                <nav
+                  id="jumpLinks"
+                  aria-label="Portfolio sections"
+                  hidden={!menu}
+                  onBlur={(e) => {
+                    if (
+                      e.relatedTarget &&
+                      !e.currentTarget.contains(e.relatedTarget) &&
+                      e.relatedTarget !== menuButton.current
+                    )
+                      setMenu(false)
+                  }}
+                >
+                  {Object.entries(pages)
+                    .filter(([id]) => id !== 'certificates')
+                    .map(([id, [label, Glyph]]) => (
+                      <a
+                        key={id}
+                        href={'#' + id}
+                        aria-current={key === id ? 'page' : undefined}
+                      >
+                        <Glyph />
+                        {label}
+                      </a>
+                    ))}
+                </nav>
                 <button
                   className="closePanel"
                   aria-label="Close"
@@ -604,7 +727,7 @@ function App() {
               </header>
               <div
                 className="panelBody"
-                key={hash}
+                key={name === 'services' ? name : hash}
                 tabIndex={0}
                 role="region"
                 aria-label={title}

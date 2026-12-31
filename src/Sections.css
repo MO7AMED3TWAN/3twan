@@ -40,7 +40,7 @@ dialog[open].leaving {
 }
 dialog::backdrop {
   background: #00191f5e;
-  backdrop-filter: blur(11px) saturate(0.72);
+  backdrop-filter: blur(6px);
   animation: veil 0.4s ease-out both;
 }
 .night dialog::backdrop {
@@ -1004,5 +1004,123 @@ dialog.leaving .panelBody {
   }
   .panel .headline {
     font-size: 28px;
+  }
+}
+
+/* The section picker stays outside the scrolling content. */
+.panel {
+  position: relative;
+}
+.panelHead {
+  gap: clamp(8px, 1vw, 18px);
+}
+.jumpToggle,
+.jumpBack,
+#jumpLinks a {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: 44px;
+  padding: 0.62em 1em;
+  border-radius: 999px;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.2s;
+}
+.jumpToggle,
+.jumpBack {
+  flex: none;
+  color: var(--jade);
+  border: 1px solid var(--hair);
+  font-weight: 700;
+}
+.jumpBack {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+.jumpToggle:is(:hover, [aria-expanded='true']),
+.jumpBack:hover,
+#jumpLinks a:is(:hover, [aria-current]) {
+  background: var(--wash);
+  color: var(--jade);
+}
+.jumpBack:hover svg {
+  transform: translateX(-2px);
+}
+#jumpLinks:not([hidden]) {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% - 0.6em);
+  right: var(--space);
+  width: min(27em, 94%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.65em;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 1.3em;
+  box-shadow: 0 20px 55px #0005;
+  max-height: 65dvh;
+  overflow: auto;
+  animation: jumpIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 90% top;
+}
+.panelHead {
+  position: relative;
+  z-index: 5;
+}
+#jumpLinks a {
+  padding: 0.65em;
+  border-radius: 0.85em;
+  font-weight: 700;
+}
+#jumpLinks svg,
+.jumpToggle svg,
+.jumpBack svg {
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--jade);
+  flex: none;
+}
+@keyframes jumpIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+.panel[data-direction='back'] .panelBody {
+  animation-name: returnPage;
+}
+@keyframes returnPage {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+}
+.sectionTitle {
+  animation: reveal 0.28s ease-out;
+}
+@media (max-width: 680px) {
+  .jumpToggle span,
+  .panelHead .sectionSymbol {
+    display: none;
+  }
+  .jumpToggle,
+  .jumpBack {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  #jumpLinks:not([hidden]) {
+    right: 3%;
+    font-size: clamp(13px, 3.8vw, 16px);
+    padding: 0.38em;
+  }
+  #jumpLinks a {
+    gap: 0.4em;
+    padding: 0.4em;
   }
 }

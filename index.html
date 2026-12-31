@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <script>
+      // Discover only the chosen hero image before the React bundle runs.
+      if (!location.hash) {
+        const poster = document.createElement('link')
+        poster.rel = 'preload'
+        poster.as = 'image'
+        poster.href = '/aurora.webp'
+        try {
+          if (localStorage.getItem('atwan.theme') === 'light') poster.href = '/universe.webp'
+        } catch {}
+        document.head.appendChild(poster)
+      }
+    </script>
     <!-- Primary Meta Tags -->
     <title>Mohamed Atwan | AI Engineer specializing in NLP</title>
     <meta name="title" content="Mohamed Atwan | AI Engineer specializing in NLP" />
@@ -37,13 +50,19 @@
     <meta name="theme-color" content="#030e14" />
 
     <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CXMQGFW1YD"></script>
+
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
       gtag('config', 'G-CXMQGFW1YD');
+      window.addEventListener('load', () => {
+        const analytics = document.createElement('script')
+        analytics.async = true
+        analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-CXMQGFW1YD'
+        document.head.appendChild(analytics)
+      }, {once: true})
     </script>
 
     <script type="application/ld+json">

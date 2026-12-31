@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   ArrowRight,
+  ArrowUp,
   Check,
   Copy,
   Mail,
@@ -14,11 +15,87 @@ import { profile, services } from './portfolio'
 import ServiceArt from './ServiceArt'
 import './Connect.css'
 
-export function Services() {
+export function Services({ slug }: { slug?: string }) {
+  const deck = useRef<HTMLDivElement>(null)
+  const selected = services.find((s) => s.id === slug)
+  // Keep a separate draft for each visited service until the panel unmounts.
+  const [visited, setVisited] = useState<string[]>([])
+  const [shown, setShown] = useState(selected)
+  if (selected && shown !== selected) setShown(selected)
+  if (selected && !visited.includes(selected.id))
+    setVisited([...visited, selected.id])
+  const cancel = useRef<() => void>(() => {})
+  function reveal(target: HTMLElement, done?: () => void) {
+    cancel.current()
+    const body = target.closest<HTMLElement>('.panelBody')!
+    target.focus({ preventScroll: true })
+    const start = body.scrollTop
+    const end = Math.max(
+      0,
+      Math.min(body.scrollHeight - body.clientHeight, target.offsetTop - 22),
+    )
+    const begin = performance.now()
+    let frame = 0
+    let deadline = 0
+    function stop() {
+      clearTimeout(deadline)
+      cancelAnimationFrame(frame)
+      body.removeEventListener('wheel', interrupt)
+      body.removeEventListener('touchstart', interrupt)
+    }
+    function interrupt() {
+      stop()
+      done?.()
+    }
+    function tick(now: number) {
+      const t = Math.min(1, Math.max(0, (now - begin) / 440))
+      body.scrollTop = start + (end - start) * (1 - (1 - t) ** 3)
+      if (t < 1) frame = requestAnimationFrame(tick)
+      else interrupt()
+    }
+    if (
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      Math.abs(end - start) < 2
+    ) {
+      body.scrollTop = end
+      done?.()
+      return
+    }
+    // Finish even when the browser heavily throttles animation frames.
+    deadline = window.setTimeout(() => tick(begin + 440), 520)
+    cancel.current = stop
+    body.addEventListener('wheel', interrupt, { passive: true })
+    body.addEventListener('touchstart', interrupt, { passive: true })
+    frame = requestAnimationFrame(tick)
+  }
+  useEffect(() => {
+    const root = deck.current!
+    if (selected)
+      reveal(root.querySelector<HTMLElement>('.scInquiry:not([hidden])')!)
+    else if (shown)
+      reveal(
+        root.querySelector<HTMLElement>('[data-service="' + shown.id + '"]')!,
+        () => setShown(undefined),
+      )
+    return () => cancel.current()
+  }, [selected, shown])
   return (
-    <div className="scDeck">
+    <div className="scDeck" ref={deck}>
       {services.map((service, i) => (
-        <a key={service.id} className="scCard" href={'#contact/' + service.id}>
+        <a
+          key={service.id}
+          className="scCard"
+          href={'#services/' + service.id}
+          data-service={service.id}
+          aria-expanded={selected === service}
+          aria-controls={'inquiry-' + service.id}
+          onClick={(e) => {
+            if (selected === service) {
+              e.preventDefault()
+              reveal(document.getElementById('inquiry-' + service.id)!)
+            }
+          }}
+        >
           <ServiceArt index={i} />
           <div className="scText">
             <h3>{service.title}</h3>
@@ -28,6 +105,33 @@ export function Services() {
             </div>
           </div>
         </a>
+      ))}
+      {services.map((service, i) => (
+        <section
+          key={service.id}
+          className="scInquiry"
+          id={'inquiry-' + service.id}
+          hidden={shown !== service}
+          tabIndex={-1}
+          aria-label={service.title}
+          style={{ order: i * 2 + 1 }}
+        >
+          <div className="scReturn">
+            <strong>{service.title}</strong>
+            <a
+              href="#services"
+              onClick={(e) => {
+                if (history.state?.previous === 'services') {
+                  e.preventDefault()
+                  history.back()
+                }
+              }}
+            >
+              <ArrowUp /> Back to services
+            </a>
+          </div>
+          {visited.includes(service.id) && <Contact service={service.id} />}
+        </section>
       ))}
     </div>
   )
