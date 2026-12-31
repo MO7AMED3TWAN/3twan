@@ -11,6 +11,7 @@ import {
 import {
   ArrowUpRight,
   Award,
+  GraduationCap,
   Blocks,
   BriefcaseBusiness,
   FolderKanban,
@@ -505,14 +506,22 @@ function App() {
             covered={!!key}
             paused={paused}
           />
-          <a className="evidence" href="#projects/arabic-asr">
-            <Award />
-            <span>
-              Led the team that placed <strong>5th at MTC-AIC2</strong> for
-              Arabic speech recognition.
-            </span>
-            <ArrowUpRight />
-          </a>
+          <nav className="evidence" aria-label="Featured projects">
+            <a href="#projects/arabic-asr">
+              <Award aria-hidden="true" />
+              <span>
+                <strong>Arabic Speech Recognition</strong>
+                5th at MTC-AIC2 <ArrowUpRight aria-hidden="true" />
+              </span>
+            </a>
+            <a href="#projects/hadith-ai">
+              <GraduationCap aria-hidden="true" />
+              <span>
+                <strong>Hadith Retrieval Assistant</strong>
+                Graduation project <ArrowUpRight aria-hidden="true" />
+              </span>
+            </a>
+          </nav>
         </main>
         <footer>
           <a href={profile.github} rel="noreferrer" target="_blank">

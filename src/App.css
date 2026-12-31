@@ -1117,21 +1117,49 @@ footer a svg:last-child {
   line-height: 1.38;
 }
 .evidence {
-  font-size: clamp(13px, 1.09cqw, 21px);
+  font-size: 1.06cqw;
   line-height: 1.44;
   color: var(--soft);
   animation: rise 0.75s both;
 }
-.evidence strong {
-  color: var(--ink);
+.evidence {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
 }
-.evidence:hover strong {
+.evidence a {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: 44px;
+}
+.evidence a + a {
+  border-left: 1px solid var(--hair);
+  padding-left: 1.15em;
+}
+.evidence strong {
+  display: block;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  margin-bottom: 0.12em;
+}
+.evidence a:hover strong,
+.evidence a:focus-visible strong {
   color: var(--jade);
 }
-.evidence > svg:first-child {
-  width: 1.62em;
-  height: 1.62em;
+.evidence a > svg {
+  width: 1.6em;
+  height: 1.6em;
   color: var(--accent);
+}
+.evidence a + a > svg {
+  color: var(--jade);
+}
+.evidence span svg {
+  display: inline;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
 }
 .switch {
   min-width: 44px;
@@ -1172,8 +1200,8 @@ footer a {
   .evidence {
     position: absolute;
     left: 5.25%;
-    top: 81.8%;
-    width: 34cqw;
+    top: 81.35%;
+    width: 40cqw;
   }
 }
 @media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
@@ -1199,10 +1227,10 @@ footer a {
     margin: 1em auto 0.4em;
   }
   .evidence {
-    order: 2;
-    width: min(90%, 420px);
-    margin: 0 auto 1.35em;
-    font-size: clamp(13px, 3.55cqw, 17px);
+    order: 0;
+    width: min(92%, 555px);
+    margin: 1.25em auto 0.6em;
+    font-size: clamp(13px, 2.45cqw, 15px);
   }
   .satellite {
     font-size: clamp(12px, 3.35cqw, 17px);
@@ -1284,5 +1312,22 @@ footer a {
   .galaxy .satellite {
     padding-inline: 0.65em;
     gap: 0.32em;
+  }
+}
+
+@media (max-width: 520px) {
+  .evidence a {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.3em;
+  }
+  .evidence a + a {
+    padding-left: 0;
+  }
+  .evidence strong {
+    text-wrap: balance;
+  }
+  .evidence span svg {
+    display: none;
   }
 }
