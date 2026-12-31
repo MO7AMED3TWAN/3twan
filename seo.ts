@@ -40,7 +40,7 @@ export function portfolioSearch(): Plugin {
           /<link [^>]+>/g,
           '',
         )
-        if (!home.includes('<h1>') || !html.includes('<div id="root"></div>'))
+        if (!/<h1[ >]/.test(home) || !html.includes('<div id="root"></div>'))
           throw Error('Missing homepage markup')
         // Provide a useful path to the text pages if scripts are unavailable.
         const links =
