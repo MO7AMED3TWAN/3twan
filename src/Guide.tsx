@@ -27,7 +27,7 @@ function lookup(input: string, ar: boolean) {
     [
       /who are you|your name|what can you do|انت مين|مين انت|اسمك|بتعمل ايه/,
       '',
-      t(intro, 'أنا أطلس، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.'),
+      t(intro, 'أنا عطوان، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.'),
     ],
     [
       /education|university|degree|جامعة|جامعه|دراس|درس/,
@@ -174,7 +174,7 @@ export type ChatProps = {
   setTurns: (turns: Turn[]) => void
   greet: React.RefObject<boolean>
 }
-const intro = "Hi, I’m Atlas, Mohamed’s digital assistant. Ask me about his work in English or Arabic."
+const intro = "Hi, I’m Atwan, Mohamed’s digital assistant. Ask me about his work in English or Arabic."
 const suggestions = [
   [Cloud, "What does Mohamed do at Huawei Cloud?"],
   [AudioLines, "How does his Arabic speech project work?"],
@@ -303,7 +303,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
         <div><img src="/about.jpg" alt="" /></div>
       </div>
       <div className="atlasIdentity">
-        <strong>Atlas</strong>
+        <strong>Atwan</strong>
         <span>Mohamed Atwan’s digital assistant</span>
       </div>
       <div className="atlasStatus" role="status">
@@ -330,7 +330,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
         {turns.map(({input, answer, arabic, target}, i) =>
           <div key={i}>
             <p className="atlasUser" dir="auto">{input}</p>
-            <b>Atlas</b>
+            <b>Atwan</b>
             <p dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : 'en'}>{answer}</p>
             {target==='cv' && <a href={profile.resume} target="_blank" rel="noreferrer">View CV <ArrowUpRight/></a>}
             {target==='contact' && <a href={'mailto:' + profile.email}>Email Mohamed <ArrowUpRight/></a>}
@@ -350,7 +350,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
           }}><RotateCcw/>New chat</button>}
         </div>
         <form onSubmit={e => {e.preventDefault();ask(query)}}>
-          <input dir="auto" aria-label="Question" placeholder={listening ? 'Listening…' : 'Ask Atlas…'} value={query} onChange={e => setQuery(e.target.value)} maxLength={700} required />
+          <input dir="auto" aria-label="Question" placeholder={listening ? 'Listening…' : 'Ask Atwan…'} value={query} onChange={e => setQuery(e.target.value)} maxLength={700} required />
           {recognition && <>
             <select aria-label="Microphone language" disabled={listening} value={voiceLang} onChange={e => setVoiceLang(e.target.value)}>
               <option value="en-US">EN</option>
