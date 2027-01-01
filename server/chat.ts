@@ -109,8 +109,8 @@ export function chatRouter(access: ReturnType<typeof providers>, id: string) {
         )
       } catch (e) {
         if (!access.token) throw e
-        if (audio) throw new Failure(422, 'TYPE_INSTEAD')
         primary = false
+        if (audio) throw new Failure(422, 'TYPE_INSTEAD')
       }
     }
     if (!access.token || audio) throw new Failure(422, 'TYPE_INSTEAD')

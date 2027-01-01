@@ -34,3 +34,15 @@ export const fallback = {
   endpoint: 'https://api.groq.com/openai/v1/chat/completions',
   timeout: 10500,
 }
+
+export const backupAudio = {
+  stt: process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo',
+  ar: {
+    model: process.env.GROQ_AR_TTS_MODEL || 'canopylabs/orpheus-arabic-saudi',
+    voice: process.env.GROQ_AR_VOICE || 'fahad',
+  },
+  en: {
+    model: process.env.GROQ_EN_TTS_MODEL || 'canopylabs/orpheus-v1-english',
+    voice: process.env.GROQ_EN_VOICE || 'daniel',
+  },
+}

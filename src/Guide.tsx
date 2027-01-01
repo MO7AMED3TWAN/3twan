@@ -56,6 +56,21 @@ type ChatProps = {
   mini: boolean
   onChange: (value: 'closed' | 'open' | 'mini') => void
 }
+function deviceVoice(language: 'ar' | 'en', egyptianOnly = false) {
+  const voices =
+    window.speechSynthesis?.getVoices().filter((v) => v.localService) || []
+  const preferred = voices.find(
+    (v) =>
+      v.lang.toLowerCase().replace('_', '-') ===
+      (language === 'ar' ? 'ar-eg' : 'en-us'),
+  )
+  return (
+    preferred ||
+    (!egyptianOnly
+      ? voices.find((v) => v.lang.toLowerCase().startsWith(language))
+      : undefined)
+  )
+}
 const welcome = [
   'السلام عليكم، أنا محمد عطوان، مهندس ذكاء اصطناعي.',
   'في هواوي كلاود بساعد الشركات تصمّم وتختبر حلول الذكاء الاصطناعي. ببني مساعدين يجاوبوا من مستنداتك، وبطوّر أنظمة بتفهم الكلام المصري حتى وسط الدوشة.',
@@ -150,6 +165,7 @@ export default function Guide({
   const [loadingVoice, setLoadingVoice] = useState(false)
   const [reason, setReason] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const [geminiEnabled, setGeminiEnabled] = useState(false)
   const [fallbackEnabled, setFallbackEnabled] = useState(false)
   const [available, setAvailable] = useState(false)
   const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
@@ -160,7 +176,7 @@ export default function Guide({
   const [blocked, setBlocked] = useState(false)
   const [voiceUntil, setVoiceUntil] = useState(() => {
     try {
-      const deadline = Number(sessionStorage.getItem('atwan.voiceRetry'))
+      const deadline = Number(sessionStorage.getItem('atwan.audioRetry2'))
       if (deadline > Date.now() && deadline <= Date.now() + 86400000)
         return deadline
     } catch {
@@ -181,9 +197,14 @@ export default function Guide({
   const voiceReady = online && voiceEnabled && spoken && !voiceUntil
   const activeMic = online && voiceEnabled && canRecord
   const shared = useRef<HTMLAudioElement | null>(null)
+  const utterance = useRef<SpeechSynthesisUtterance | null>(null)
   const playback = useRef(0)
   const stop = useCallback(() => {
     playback.current++
+    if (utterance.current) {
+      utterance.current = null
+      window.speechSynthesis.cancel()
+    }
     setWelcoming(false)
     setBlocked(false)
     setNext(false)
@@ -242,6 +263,34 @@ export default function Guide({
     },
     [stop, play],
   )
+  function speakLocal(text: string) {
+    const voice = deviceVoice(language.current || 'ar')
+    if (!voice || !window.SpeechSynthesisUtterance) return false
+    stop()
+    const seq = playback.current
+    const speech = new SpeechSynthesisUtterance(text)
+    utterance.current = speech
+    speech.voice = voice
+    speech.lang = voice.lang
+    speech.onstart = () => {
+      if (seq === playback.current) setSpeaking(true)
+    }
+    speech.onend = () => {
+      if (seq !== playback.current) return
+      utterance.current = null
+      setSpeaking(false)
+      setNext(true)
+    }
+    speech.onerror = () => {
+      if (seq !== playback.current) return
+      utterance.current = null
+      setCalling(false)
+      setSpeaking(false)
+      setWarning('Audio unavailable. Keep typing here.')
+    }
+    window.speechSynthesis.speak(speech)
+    return true
+  }
   function cancelMic() {
     const audio = mic.current
     mic.current = null
@@ -290,6 +339,7 @@ export default function Guide({
         if (controller.signal.aborted) return
         setChecked(true)
         setVoiceEnabled(data.voiceEnabled !== false)
+        setGeminiEnabled(data.geminiEnabled ?? data.enabled)
         setFallbackEnabled(data.fallbackEnabled === true)
         setAvailable(data.enabled === true)
         setReason(data.reason || (data.regional ? 'UNSUPPORTED_REGION' : ''))
@@ -347,8 +397,8 @@ export default function Guide({
   useEffect(() => {
     try {
       if (voiceUntil)
-        sessionStorage.setItem('atwan.voiceRetry', String(voiceUntil))
-      else sessionStorage.removeItem('atwan.voiceRetry')
+        sessionStorage.setItem('atwan.audioRetry2', String(voiceUntil))
+      else sessionStorage.removeItem('atwan.audioRetry2')
     } catch {
       /* Private tabs may disable session storage. */
     }
@@ -400,7 +450,8 @@ export default function Guide({
     const controller = new AbortController()
     request.current = controller
     setPending(input || 'Voice message')
-    const timeout = setTimeout(() => controller.abort(), 42000)
+    const timeout = setTimeout(() => controller.abort(), 65000)
+    let replyText = ''
     let answered = false,
       voiceReceived = false
     try {
@@ -413,6 +464,7 @@ export default function Guide({
           audio,
           consent: true,
           voice: wantsVoice,
+          egyptian: wantsVoice && !!deviceVoice('ar', true),
           offeredContact,
           topic: turns[turns.length - 1]?.target,
           history: turns
@@ -431,7 +483,17 @@ export default function Guide({
         buffer = done ? '' : lines.pop()!
         for (const line of lines.filter(Boolean)) {
           const part = JSON.parse(line)
+          if (part.device && answered && audible.current) {
+            voiceReceived = speakLocal(replyText)
+          }
           if (part.error) {
+            if (
+              answered &&
+              wantsVoice &&
+              audible.current &&
+              speakLocal(replyText)
+            )
+              return
             setCalling(false)
             if (answered || part.kind === 'voice') {
               setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
@@ -454,6 +516,7 @@ export default function Guide({
             return
           }
           if (part.answer && !answered) {
+            replyText = part.answer
             add(input || part.transcript, part.answer, part.target)
             answered = true
             setLoadingVoice(wantsVoice && audible.current)
@@ -923,12 +986,13 @@ export default function Guide({
               {online && details && (
                 <div className="atInfo">
                   18+ · By sending, you agree to processing by{' '}
-                  {voiceEnabled
+                  {geminiEnabled
                     ? fallbackEnabled
                       ? 'Google or Groq'
                       : 'Google'
                     : 'Groq'}
-                  . {voiceEnabled && 'Google may use input to improve Gemini. '}
+                  .{' '}
+                  {geminiEnabled && 'Google may use input to improve Gemini. '}
                   Avoid private information.
                   {' The last three exchanges are included.'}
                   {voiceEnabled &&
