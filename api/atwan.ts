@@ -16,7 +16,7 @@ export default async function handler(req: Req, res: ServerResponse) {
     res.end(JSON.stringify(data))
   }
   const country = String(req.headers['x-vercel-ip-country'] || '')
-  const access = providers(country, req.headers['x-vercel-oidc-token'])
+  const access = providers(country)
   const { region, enabled, primary } = access
   const reason = enabled ? null : region || 'UNAVAILABLE'
   if (reason)

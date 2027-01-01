@@ -1,19 +1,16 @@
 import { config, fallback, regionBlock } from './config.js'
 import { apiKey, Failure, gemini, parseReply } from './gemini.js'
 
-export function providers(country: string, header?: string | string[]) {
+export function providers(country: string) {
   const region = regionBlock(country)
   const primary = !!apiKey && !region
-  const token =
-    fallback.enabled && process.env.VERCEL_ENV === 'production'
-      ? (typeof header === 'string' && header) || process.env.VERCEL_OIDC_TOKEN
-      : undefined
+  const token = fallback.enabled ? process.env.GROQ_API_KEY?.trim() : undefined
   return { primary, token, region, enabled: primary || !!token }
 }
 
 let retryAt = 0
 const calls: number[] = []
-async function gateway(
+async function groq(
   token: string,
   system: string,
   message: string,
@@ -47,7 +44,7 @@ async function gateway(
         ...(fallback.model.startsWith('openai/gpt-oss-')
           ? { reasoning_effort: 'low' }
           : {}),
-        max_tokens: 950,
+        max_completion_tokens: 950,
       }),
     })
     if (!res.ok) {
@@ -60,7 +57,7 @@ async function gateway(
         ),
       )
       retryAt = Date.now() + delay * 1000
-      throw new Failure(res.status, 'GATEWAY_HTTP', delay)
+      throw new Failure(res.status, 'GROQ_HTTP', delay)
     }
     const data = await res.json()
     const raw = data?.choices?.[0]?.message?.content
@@ -68,7 +65,7 @@ async function gateway(
     const reply = parseReply(raw)
     console.info(
       JSON.stringify({
-        event: 'atwan.gateway',
+        event: 'atwan.groq',
         id,
         model: fallback.model,
         status: 200,
@@ -76,8 +73,7 @@ async function gateway(
     )
     return reply
   } catch (e) {
-    const err =
-      e instanceof Failure ? e : new Failure(503, 'GATEWAY_NETWORK', 10)
+    const err = e instanceof Failure ? e : new Failure(503, 'GROQ_NETWORK', 10)
     console.warn(
       JSON.stringify({
         event: 'atwan.error',
@@ -118,6 +114,6 @@ export function chatRouter(access: ReturnType<typeof providers>, id: string) {
       }
     }
     if (!access.token || audio) throw new Failure(422, 'TYPE_INSTEAD')
-    return gateway(access.token, system, message, id)
+    return groq(access.token, system, message, id)
   }
 }

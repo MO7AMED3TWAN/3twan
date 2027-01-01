@@ -27,10 +27,10 @@ export function regionBlock(country: string) {
   return null
 }
 
-// Vercel's included AI Gateway allowance. No automatic credit purchases.
+// Groq Free. Set GROQ_API_KEY server-side, then redeploy.
 export const fallback = {
   enabled: process.env.ATWAN_FALLBACK !== 'off',
   model: process.env.ATWAN_FALLBACK_MODEL || 'openai/gpt-oss-120b',
-  endpoint: 'https://ai-gateway.vercel.sh/v1/chat/completions',
+  endpoint: 'https://api.groq.com/openai/v1/chat/completions',
   timeout: 10500,
 }

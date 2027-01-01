@@ -920,19 +920,18 @@ export default function Guide({
                     {hangup}
                   </div>
                 )}
-              {online && (!turns.length || details) && (
+              {online && details && (
                 <div className="atInfo">
                   18+ · By sending, you agree to processing by{' '}
                   {voiceEnabled
                     ? fallbackEnabled
-                      ? 'Google or Vercel AI Gateway and its providers'
+                      ? 'Google or Groq'
                       : 'Google'
-                    : 'Vercel AI Gateway and its providers'}
+                    : 'Groq'}
                   . {voiceEnabled && 'Google may use input to improve Gemini. '}
                   Avoid private information.
-                  {details && ' The last three exchanges are included.'}
-                  {details &&
-                    voiceEnabled &&
+                  {' The last three exchanges are included.'}
+                  {voiceEnabled &&
                     ' In a voice call, the mic reopens after each spoken reply.'}
                 </div>
               )}
@@ -1010,7 +1009,7 @@ export default function Guide({
                       onClick={() => setDetails(!details)}
                     >
                       <Info />
-                      About this chat
+                      About this chat · 18+
                     </button>
                     {(turns.length > 0 || pending) && (
                       <button onClick={reset}>
