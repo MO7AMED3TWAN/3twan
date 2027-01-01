@@ -95,8 +95,18 @@ export default async function handler(req: Req, res: ServerResponse) {
       const recorded = !!audio && !transcript
       const current = question || transcript
       const reply = await chat(
-        instructions(current, recorded ? undefined : languageOf(current)) +
-          (correction ? '\nRevise your response: ' + correction + '.' : ''),
+        (compact) =>
+          instructions(
+            current,
+            recorded ? undefined : languageOf(current),
+            compact
+              ? [
+                  topic,
+                  history[history.length - 1]?.split(' → ')[0],
+                  current,
+                ].join(' ')
+              : undefined,
+          ) + (correction ? '\nRevise your response: ' + correction + '.' : ''),
         JSON.stringify({
           history,
           topic,

@@ -92,7 +92,11 @@ async function groq(
 // One router per request. A correction stays on the provider that answered.
 export function chatRouter(access: ReturnType<typeof providers>, id: string) {
   let primary = access.primary
-  return async (system: string, message: string, audio?: string) => {
+  return async (
+    system: (compact: boolean) => string,
+    message: string,
+    audio?: string,
+  ) => {
     if (primary) {
       const input: object[] = [{ type: 'text', text: message }]
       if (audio)
@@ -102,7 +106,7 @@ export function chatRouter(access: ReturnType<typeof providers>, id: string) {
           'chat',
           {
             input,
-            system_instruction: system,
+            system_instruction: system(false),
             generation_config: { max_output_tokens: 500 },
           },
           id,
@@ -114,6 +118,6 @@ export function chatRouter(access: ReturnType<typeof providers>, id: string) {
       }
     }
     if (!access.token || audio) throw new Failure(422, 'TYPE_INSTEAD')
-    return groq(access.token, system, message, id)
+    return groq(access.token, system(true), message, id)
   }
 }
