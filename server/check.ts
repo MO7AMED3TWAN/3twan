@@ -6,57 +6,62 @@ import { languageOf } from '../src/conversation.js'
 // Explicit production smoke only. All inputs are synthetic. No visitor data.
 export async function checkAtwan() {
   if (!apiKey) return console.warn('atwan.check KEY_MISSING')
-  const exchanges: string[] = []
-  let topic = ''
-  for (const question of [
-    'انت مين',
-    'بتشتغل اي يعني',
-    'Can you give me a practical example?',
-  ]) {
-    const result = await gemini(
-      'chat',
-      {
-        input: [
-          {
-            type: 'text',
-            text: JSON.stringify({
-              history: exchanges,
-              topic,
-              question,
-              voiceRequested: false,
-              offeredContact: false,
-            }),
-          },
-        ],
-        system_instruction: instructions(question, languageOf(question)),
-        generation_config: { max_output_tokens: 500 },
-      },
-      'build',
-    ).catch(() => null)
-    if (!result?.answer) break
-    const issue = validationIssue(
-      question,
-      {
-        answer: result.answer,
-        target: result.target,
-        evidence: result.evidence,
-      },
-      exchanges.map((t) => t.split(' → ')[1]),
-    )
-    console.log(
-      'atwan.check synthetic',
-      JSON.stringify({
-        lang: languageOf(question),
-        issue,
-        route: result.target,
-        reply: result.answer.slice(0, 200),
-      }),
-    )
-    if (issue) break
-    topic = result.target
-    exchanges.push(question + ' → ' + result.answer)
+  const textOnly =
+    process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[text-test]')
+  if (!textOnly) {
+    const exchanges: string[] = []
+    let topic = ''
+    for (const question of [
+      'انت مين',
+      'بتشتغل اي يعني',
+      'Can you give me a practical example?',
+    ]) {
+      const result = await gemini(
+        'chat',
+        {
+          input: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                history: exchanges,
+                topic,
+                question,
+                voiceRequested: false,
+                offeredContact: false,
+              }),
+            },
+          ],
+          system_instruction: instructions(question, languageOf(question)),
+          generation_config: { max_output_tokens: 500 },
+        },
+        'build',
+      ).catch(() => null)
+      if (!result?.answer) break
+      const issue = validationIssue(
+        question,
+        {
+          answer: result.answer,
+          target: result.target,
+          evidence: result.evidence,
+        },
+        exchanges.map((t) => t.split(' → ')[1]),
+      )
+      console.log(
+        'atwan.check synthetic',
+        JSON.stringify({
+          lang: languageOf(question),
+          issue,
+          route: result.target,
+          reply: result.answer.slice(0, 200),
+        }),
+      )
+      if (issue) break
+      topic = result.target
+      exchanges.push(question + ' → ' + result.answer)
+    }
+    if (!process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[live-client]'))
+      return
   }
-  if (!process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[live-client]')) return
   // Requests hit the currently serving production deployment, before promotion.
   const origin = 'https://www.3twan.com'
   const history: string[] = []
@@ -109,11 +114,22 @@ export async function checkAtwan() {
           !!first.transcript,
         language: first.answer && languageOf(first.answer) === lang,
         route: first.target,
-        reply: first.answer?.slice(0, 160),
+        answered: !!first.answer,
+        id: first.id,
         wav:
           !!wav && wav.startsWith('UklGR') && wav.length > 12000 && peak > 100,
       }),
     )
+  }
+  if (textOnly) {
+    for (const q of ['بتشتغل إيه؟', 'What services do you offer?']) {
+      const count = history.length
+      await visit(q, false).catch(() =>
+        console.warn('atwan.check network failure'),
+      )
+      if (history.length === count) break
+    }
+    return
   }
   for (const [q, voice] of [
     ['ايه شغلك في هواوي كلاود؟', false],

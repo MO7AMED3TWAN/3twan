@@ -1,7 +1,7 @@
 import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { allowed } from '../server/config.js'
+import { regionBlock } from '../server/config.js'
 import { languageOf } from '../src/conversation.js'
 import { speechPayload } from '../server/speech.js'
 import { instructions, routes, validationIssue } from '../server/knowledge.js'
@@ -16,11 +16,18 @@ export default async function handler(req: Req, res: ServerResponse) {
     res.end(JSON.stringify(data))
   }
   const country = String(req.headers['x-vercel-ip-country'] || '')
-  const enabled = !!apiKey && allowed(country)
+  const region = regionBlock(country)
+  const reason = region || (!apiKey ? 'UNAVAILABLE' : null)
+  const enabled = !reason
+  if (reason)
+    console.info(
+      JSON.stringify({ event: 'atwan.status', id, reason, method: req.method }),
+    )
   if (req.method === 'GET')
     return end(200, {
       enabled,
-      regional: !allowed(country),
+      regional: !!region,
+      reason,
       voiceRetry: enabled ? voiceRetrySeconds() : 0,
     })
   if (req.method !== 'POST') return end(405, { error: 'METHOD' })
@@ -35,7 +42,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       console.warn(
         JSON.stringify({ event: 'atwan.error', id, code: 'KEY_MISSING' }),
       )
-    return end(503, { error: 'LOCAL_ONLY', id })
+    return end(503, { error: 'LOCAL_ONLY', reason, id })
   }
   if (Number(req.headers['content-length']) > 1500000)
     return end(413, { error: 'SIZE' })
@@ -142,12 +149,26 @@ export default async function handler(req: Req, res: ServerResponse) {
         }) + '\n',
       )
       if (voice === true && !res.destroyed) {
-        const clip = await gemini(
-          'voice',
-          speechPayload(reply.answer, languageOf(question || transcript)),
-          id,
-        )
-        res.write(JSON.stringify(clip) + '\n')
+        try {
+          const clip = await gemini(
+            'voice',
+            speechPayload(reply.answer, languageOf(question || transcript)),
+            id,
+          )
+          res.write(JSON.stringify(clip) + '\n')
+        } catch (e) {
+          // The text has already been delivered. Never mark the chat as failed.
+          const err = e instanceof Failure ? e : new Failure(502, 'FAILED')
+          if (!res.destroyed)
+            res.write(
+              JSON.stringify({
+                id,
+                kind: 'voice',
+                error: err.status === 429 ? 'LIMIT' : 'UNAVAILABLE',
+                retryAfter: err.delay || 12,
+              }) + '\n',
+            )
+        }
       }
       return res.end()
     }
@@ -161,6 +182,7 @@ export default async function handler(req: Req, res: ServerResponse) {
     res.end(
       JSON.stringify({
         id,
+        kind: 'chat',
         error: err.status === 429 ? 'LIMIT' : 'UNAVAILABLE',
         retryAfter: err.delay,
       }) + '\n',

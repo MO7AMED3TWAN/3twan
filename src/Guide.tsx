@@ -148,6 +148,7 @@ export default function Guide({
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
+  const [reason, setReason] = useState('')
   const [available, setAvailable] = useState(false)
   const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
   const [listening, setListening] = useState(false)
@@ -272,6 +273,7 @@ export default function Guide({
     const controller = new AbortController()
     let retry = 0
     async function check() {
+      clearTimeout(retry)
       const attempt = new AbortController()
       const timeout = setTimeout(() => attempt.abort(), 8000)
       const cancel = () => attempt.abort()
@@ -286,11 +288,15 @@ export default function Guide({
         if (controller.signal.aborted) return
         setChecked(true)
         setAvailable(data.enabled === true)
+        setReason(data.reason || (data.regional ? 'UNSUPPORTED_REGION' : ''))
         if (data.voiceRetry > 0) {
           const retry = Date.now() + data.voiceRetry * 1000
           setVoiceUntil((previous) => Math.max(previous, retry))
         }
-        if (!data.enabled && !data.regional)
+        if (
+          !data.enabled &&
+          (!data.regional || data.reason === 'UNKNOWN_LOCATION')
+        )
           retry = window.setTimeout(check, 60000)
       } catch {
         if (controller.signal.aborted) return
@@ -302,12 +308,17 @@ export default function Guide({
         controller.signal.removeEventListener('abort', cancel)
       }
     }
+    function reconnect() {
+      if (!request.current) void check()
+    }
+    window.addEventListener('online', reconnect)
     void check()
     const sound = intro ?? new Audio('/atwan-eg.mp3')
     shared.current = sound
     if (sound.ended) setWelcoming(false)
     else play(sound, true)
     return () => {
+      window.removeEventListener('online', reconnect)
       controller.abort()
       clearTimeout(retry)
       stop()
@@ -400,7 +411,9 @@ export default function Guide({
           voice: wantsVoice,
           offeredContact,
           topic: turns[turns.length - 1]?.target,
-          history: turns.slice(-3).map((t) => t.input + ' → ' + t.answer),
+          history: turns
+            .slice(-3)
+            .map((t) => (t.input + ' → ' + t.answer).slice(0, 1700)),
         }),
       })
       const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader()
@@ -416,9 +429,9 @@ export default function Guide({
           const part = JSON.parse(line)
           if (part.error) {
             setCalling(false)
-            if (answered) {
+            if (answered || part.kind === 'voice') {
               setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
-            } else if (part.error === 'UNCLEAR') {
+            } else if (['UNCLEAR', 'SIZE', 'AUDIO'].includes(part.error)) {
               setWarning(
                 'I couldn’t hear that. Try the mic again or type your question.',
               )
@@ -428,7 +441,8 @@ export default function Guide({
                 'I couldn’t verify the answer. Could you rephrase your question?',
               )
             } else {
-              setQuery(input)
+              setReason(part.reason || part.error)
+              setQuery((draft) => draft || input)
               setUntil(Date.now() + (part.retryAfter || 15) * 1000)
             }
             return
@@ -451,7 +465,13 @@ export default function Guide({
       if (request.current !== controller) return
       setCalling(false)
       if (answered) setVoiceUntil(Date.now() + 12000)
-      else setUntil(Date.now() + 10000)
+      else if (audio)
+        setWarning('Voice input failed. Please type your question.')
+      else {
+        setQuery((draft) => draft || input)
+        setReason('NETWORK')
+        setUntil(Date.now() + 10000)
+      }
       if (!answered) setQuery(input)
     } finally {
       clearTimeout(timeout)
@@ -576,6 +596,25 @@ export default function Guide({
         second: '2-digit',
       })
     : ''
+  const regional = reason === 'PAID_REGION' || reason === 'UNSUPPORTED_REGION'
+  const unavailableMessage = regional
+    ? [
+        'الدردشة مش متاحة حاليًا في منطقتك.',
+        'Chat is currently unavailable in your region.',
+      ]
+    : reason === 'LIMIT' && until
+      ? [
+          'وصلنا لحدّ رسائل الشات مؤقتًا. جرّب تاني بعد ' +
+            new Date(until).toLocaleTimeString('ar-EG') +
+            ' بتوقيتك.',
+          'Chat has reached its limit. Try again after ' +
+            new Date(until).toLocaleTimeString() +
+            ' local time.',
+        ]
+      : [
+          'مساعد محمد مش متاح دلوقتي.',
+          'The assistant is unavailable right now.',
+        ]
   const mode = !checked
     ? 'Connecting'
     : offline
@@ -762,9 +801,7 @@ export default function Guide({
                 dir={offlineLanguage === 'ar' ? 'rtl' : 'ltr'}
               >
                 <strong>
-                  {offlineLanguage === 'ar'
-                    ? 'مساعد محمد مش متاح دلوقتي.'
-                    : 'The assistant is unavailable right now.'}
+                  {unavailableMessage[offlineLanguage === 'ar' ? 0 : 1]}
                 </strong>
                 <p>
                   {offlineLanguage === 'ar'
