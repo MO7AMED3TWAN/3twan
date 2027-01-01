@@ -56,21 +56,6 @@ type ChatProps = {
   mini: boolean
   onChange: (value: 'closed' | 'open' | 'mini') => void
 }
-function deviceVoice(language: 'ar' | 'en', egyptianOnly = false) {
-  const voices =
-    window.speechSynthesis?.getVoices().filter((v) => v.localService) || []
-  const preferred = voices.find(
-    (v) =>
-      v.lang.toLowerCase().replace('_', '-') ===
-      (language === 'ar' ? 'ar-eg' : 'en-us'),
-  )
-  return (
-    preferred ||
-    (!egyptianOnly
-      ? voices.find((v) => v.lang.toLowerCase().startsWith(language))
-      : undefined)
-  )
-}
 const welcome = [
   'السلام عليكم، أنا محمد عطوان، مهندس حلول الذكاء الاصطناعي والكلاود في هواوي كلاود.',
   'بساعد الشركات تختار الحل المناسب، وبنجرّبه سوا على شغلهم عشان نتأكد من الأداء والتكلفة قبل التنفيذ.',
@@ -194,17 +179,21 @@ export default function Guide({
   const thread = useRef<HTMLDivElement>(null)
   const online = available && !until
   const offline = checked && !online && !welcoming
-  const voiceReady = online && voiceEnabled && spoken && !voiceUntil
-  const activeMic = online && voiceEnabled && canRecord
+  const canSpeak = online && voiceEnabled && !voiceUntil
+  const voiceReady = canSpeak && spoken
+  const activeMic = canSpeak && canRecord
   const shared = useRef<HTMLAudioElement | null>(null)
-  const utterance = useRef<SpeechSynthesisUtterance | null>(null)
+  const switchToText = useCallback((seconds: number) => {
+    audible.current = false
+    setSpoken(false)
+    setCalling(false)
+    setNext(false)
+    const deadline = Date.now() + seconds * 1000
+    setVoiceUntil((previous) => Math.max(previous, deadline))
+  }, [])
   const playback = useRef(0)
   const stop = useCallback(() => {
     playback.current++
-    if (utterance.current) {
-      utterance.current = null
-      window.speechSynthesis.cancel()
-    }
     setWelcoming(false)
     setBlocked(false)
     setNext(false)
@@ -246,13 +235,12 @@ export default function Guide({
         setWelcoming(false)
         return
       }
-      setWarning('Audio unavailable. Keep typing here.')
-      setVoiceUntil(Date.now() + 10000)
+      switchToText(10)
     }
     sound.onerror = () => fail()
     if (!sound.paused && sound.readyState >= 3) setSpeaking(true)
     void sound.play().catch(fail)
-  }, [])
+  }, [switchToText])
   const speak = useCallback(
     (data: string) => {
       stop()
@@ -263,34 +251,6 @@ export default function Guide({
     },
     [stop, play],
   )
-  function speakLocal(text: string) {
-    const voice = deviceVoice(language.current || 'ar')
-    if (!voice || !window.SpeechSynthesisUtterance) return false
-    stop()
-    const seq = playback.current
-    const speech = new SpeechSynthesisUtterance(text)
-    utterance.current = speech
-    speech.voice = voice
-    speech.lang = voice.lang
-    speech.onstart = () => {
-      if (seq === playback.current) setSpeaking(true)
-    }
-    speech.onend = () => {
-      if (seq !== playback.current) return
-      utterance.current = null
-      setSpeaking(false)
-      setNext(true)
-    }
-    speech.onerror = () => {
-      if (seq !== playback.current) return
-      utterance.current = null
-      setCalling(false)
-      setSpeaking(false)
-      setWarning('Audio unavailable. Keep typing here.')
-    }
-    window.speechSynthesis.speak(speech)
-    return true
-  }
   function cancelMic() {
     const audio = mic.current
     mic.current = null
@@ -338,14 +298,13 @@ export default function Guide({
         const data = await r.json()
         if (controller.signal.aborted) return
         setChecked(true)
-        setVoiceEnabled(data.voiceEnabled !== false)
+        setVoiceEnabled(data.voiceEnabled === true && data.geminiEnabled === true)
         setGeminiEnabled(data.geminiEnabled ?? data.enabled)
         setFallbackEnabled(data.fallbackEnabled === true)
         setAvailable(data.enabled === true)
         setReason(data.reason || (data.regional ? 'UNSUPPORTED_REGION' : ''))
         if (data.voiceRetry > 0) {
-          const retry = Date.now() + data.voiceRetry * 1000
-          setVoiceUntil((previous) => Math.max(previous, retry))
+          switchToText(data.voiceRetry)
         }
         if (
           !data.enabled &&
@@ -387,7 +346,7 @@ export default function Guide({
         player.current = null
       }
     }
-  }, [intro, play, stop])
+  }, [intro, play, stop, switchToText])
   useEffect(() => {
     // Don't strand a visitor if the recording stalls before playback.
     if (!welcoming || blocked || speaking) return
@@ -406,7 +365,6 @@ export default function Guide({
     const timer = setTimeout(
       () => {
         setVoiceUntil(0)
-        setWarning('')
       },
       Math.max(0, voiceUntil - Date.now()),
     )
@@ -451,7 +409,6 @@ export default function Guide({
     request.current = controller
     setPending(input || 'Voice message')
     const timeout = setTimeout(() => controller.abort(), 65000)
-    let replyText = ''
     let answered = false,
       voiceReceived = false
     try {
@@ -464,7 +421,6 @@ export default function Guide({
           audio,
           consent: true,
           voice: wantsVoice,
-          egyptian: wantsVoice && !!deviceVoice('ar', true),
           offeredContact,
           topic: turns[turns.length - 1]?.target,
           history: turns
@@ -483,20 +439,10 @@ export default function Guide({
         buffer = done ? '' : lines.pop()!
         for (const line of lines.filter(Boolean)) {
           const part = JSON.parse(line)
-          if (part.device && answered && audible.current) {
-            voiceReceived = speakLocal(replyText)
-          }
           if (part.error) {
-            if (
-              answered &&
-              wantsVoice &&
-              audible.current &&
-              speakLocal(replyText)
-            )
-              return
             setCalling(false)
             if (answered || part.kind === 'voice') {
-              setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
+              switchToText(part.retryAfter || 12)
             } else if (part.error === 'TYPE_INSTEAD') {
               setWarning('Voice is unavailable. Please type your question.')
             } else if (['UNCLEAR', 'SIZE', 'AUDIO'].includes(part.error)) {
@@ -516,12 +462,11 @@ export default function Guide({
             return
           }
           if (part.answer && !answered) {
-            replyText = part.answer
             add(input || part.transcript, part.answer, part.target)
             answered = true
             setLoadingVoice(wantsVoice && audible.current)
           }
-          if (part.audio && answered && audible.current) {
+          if (part.audio && answered && wantsVoice && audible.current) {
             voiceReceived = true
             speak(part.audio)
           }
@@ -533,7 +478,7 @@ export default function Guide({
     } catch {
       if (request.current !== controller) return
       setCalling(false)
-      if (answered) setVoiceUntil(Date.now() + 12000)
+      if (answered) switchToText(12)
       else if (audio)
         setWarning('Voice input failed. Please type your question.')
       else {
@@ -803,7 +748,7 @@ export default function Guide({
       </button>
       {listening && transport}
       {hangup}
-      {((online && voiceEnabled) || welcoming) && mute}
+      {(canSpeak || welcoming) && mute}
     </div>
   )
   return createPortal(
@@ -841,7 +786,7 @@ export default function Guide({
                 {state}
               </span>
             </div>
-            {((online && voiceEnabled) || welcoming) && mute}
+            {(canSpeak || welcoming) && mute}
             <button
               className="atIcon"
               aria-label="Minimize chat"
@@ -995,7 +940,7 @@ export default function Guide({
                   {geminiEnabled && 'Google may use input to improve Gemini. '}
                   Avoid private information.
                   {' The last three exchanges are included.'}
-                  {voiceEnabled &&
+                  {canSpeak &&
                     ' In a voice call, the mic reopens after each spoken reply.'}
                 </div>
               )}
@@ -1010,9 +955,9 @@ export default function Guide({
                   {welcoming ? 'Play greeting' : 'Tap to play audio'}
                 </button>
               )}
-              {!!voiceUntil && spoken && online && (
+              {!!voiceUntil && online && (
                 <div className="atNotice" role="status">
-                  Chat is active. Voice will retry on your next message after{' '}
+                  Chat is active. You can try voice again after{' '}
                   {retryTime} (local time).
                 </div>
               )}
@@ -1030,7 +975,7 @@ export default function Guide({
                       void ask(query)
                     }}
                   >
-                    {voiceEnabled && (activeMic || recognition) && transport}
+                    {canSpeak && (activeMic || recognition) && transport}
                     {listening ? (
                       <>
                         <span className="atListening">Listening…</span>

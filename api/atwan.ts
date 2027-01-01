@@ -1,9 +1,10 @@
-import { apiKey, Failure, voiceRetrySeconds } from '../server/gemini.js'
+import { speechPayload } from '../server/speech.js'
+import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { providers, chatRouter } from '../server/chat.js'
 import { languageOf } from '../src/conversation.js'
-import { synthesize, transcribe } from '../server/audio.js'
+import { transcribe } from '../server/audio.js'
 import { instructions, routes, validationIssue } from '../server/knowledge.js'
 
 type Req = IncomingMessage & { body?: unknown }
@@ -27,11 +28,11 @@ export default async function handler(req: Req, res: ServerResponse) {
     return end(200, {
       enabled,
       regional: !enabled && !!region,
-      voiceEnabled: enabled,
+      voiceEnabled: primary,
       geminiEnabled: primary,
       fallbackEnabled: !!access.token,
       reason,
-      voiceRetry: primary && !access.token ? voiceRetrySeconds() : 0,
+      voiceRetry: primary ? voiceRetrySeconds() : 0,
     })
   if (req.method !== 'POST') return end(405, { error: 'METHOD' })
   if (
@@ -57,7 +58,6 @@ export default async function handler(req: Req, res: ServerResponse) {
     history,
     voice,
     consent,
-    egyptian,
     offeredContact,
     topic: lastTopic,
   } = b as Record<string, unknown>
@@ -80,6 +80,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   )
     return end(400, { error: 'AUDIO' })
 
+  const wantsVoice = voice === true && primary && !voiceRetrySeconds()
   const chat = chatRouter(access, id)
   const topic =
     history.length && typeof lastTopic === 'string' && routes.has(lastTopic)
@@ -111,7 +112,7 @@ export default async function handler(req: Req, res: ServerResponse) {
           history,
           topic,
           offeredContact: offeredContact === true,
-          voiceRequested: voice === true,
+          voiceRequested: wantsVoice,
           question: recorded
             ? 'Transcribe and answer the recorded question.'
             : current,
@@ -172,12 +173,13 @@ export default async function handler(req: Req, res: ServerResponse) {
       )
       if (voice === true && !res.destroyed) {
         try {
-          const clip = await synthesize(
-            access,
-            reply.answer,
-            languageOf(question || transcript),
+          if (!primary) throw new Failure(503, 'VOICE_DISABLED', 60)
+          const wait = voiceRetrySeconds()
+          if (wait) throw new Failure(429, 'LIMIT', wait)
+          const clip = await gemini(
+            'voice',
+            speechPayload(reply.answer, languageOf(question || transcript)),
             id,
-            egyptian === true,
           )
           res.write(JSON.stringify(clip) + '\n')
         } catch (e) {

@@ -2,7 +2,7 @@
 export const config = {
   chat: process.env.GEMINI_CHAT_MODEL || 'gemini-3.1-flash-lite',
   voice: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
-  speaker: process.env.GEMINI_VOICE || 'Charon',
+  speaker: 'Charon',
   rpm: Math.min(60, Math.max(1, Number(process.env.GEMINI_RPM) || 4)),
   timeout: 12500,
   endpoint: 'https://generativelanguage.googleapis.com/v1beta/interactions',
@@ -35,14 +35,4 @@ export const fallback = {
   timeout: 10500,
 }
 
-export const backupAudio = {
-  stt: process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo',
-  ar: {
-    model: process.env.GROQ_AR_TTS_MODEL || 'canopylabs/orpheus-arabic-saudi',
-    voice: process.env.GROQ_AR_VOICE || 'fahad',
-  },
-  en: {
-    model: process.env.GROQ_EN_TTS_MODEL || 'canopylabs/orpheus-v1-english',
-    voice: process.env.GROQ_EN_VOICE || 'daniel',
-  },
-}
+export const transcriptionModel = process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo'
