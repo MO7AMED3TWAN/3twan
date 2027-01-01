@@ -32,13 +32,13 @@ import {
   FileText,
   MousePointerClick,
   Sparkle,
-  AudioLines,
 } from 'lucide-react'
 import { paths } from './marks'
 import { profile } from './profile'
 import Cosmos from './Cosmos'
 import Sculpture from './Orbit'
-import type { Turn } from './Guide'
+const loadGuide = () => import('./Guide')
+const Guide = lazy(loadGuide)
 import './App.css'
 import './Sections.css'
 
@@ -55,7 +55,6 @@ const panels = {
 const secondary = {
   contact: ['Contact me', Mail],
   certificates: ['Huawei certifications', Award],
-  assistant: ['Talk to me', AudioLines],
 } as const
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
@@ -98,7 +97,12 @@ function Galaxy({
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection
-    if (paused || connection?.saveData) return
+    if (
+      paused ||
+      connection?.saveData ||
+      matchMedia('(pointer: coarse)').matches
+    )
+      return
     let cancelled = false
     let timer = 0
     const observer = new IntersectionObserver(([entry]) => {
@@ -167,7 +171,11 @@ function Galaxy({
   useEffect(() => {
     if (!explore) return
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !covered)
+      if (
+        event.key === 'Escape' &&
+        !covered &&
+        !document.querySelector('.atChat')
+      )
         controller.current?.focus({ preventScroll: true })
     }
     window.addEventListener('keydown', escape)
@@ -356,8 +364,28 @@ function Galaxy({
   )
 }
 function App() {
-  const greet = useRef(false)
-  const [turns, setTurns] = useState<Turn[]>([])
+  const [chat, setChat] = useState<'closed' | 'open' | 'mini'>(() =>
+    typeof location !== 'undefined' && location.hash === '#assistant'
+      ? 'open'
+      : 'closed',
+  )
+  const [menu, setMenu] = useState(false)
+  useEffect(() => {
+    // Warm only the small chat chunk after mobile first paint, never the scene or section bundle.
+    const saveData = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection?.saveData
+    if (saveData || !matchMedia('(pointer: coarse)').matches) return
+    const id = window.setTimeout(() => {
+      if (!document.hidden && !location.hash) void loadGuide().catch(() => {})
+    }, 1400)
+    return () => clearTimeout(id)
+  }, [])
+  const home = useRef<HTMLDivElement>(null)
+  const openChat = useCallback(() => {
+    setMenu(false)
+    setChat('open')
+  }, [])
   const [hash, setHash] = useState(
     typeof location === 'undefined' ? '' : location.hash.slice(1),
   )
@@ -394,7 +422,6 @@ function App() {
   const key = Object.hasOwn(pages, name) ? (name as keyof typeof pages) : null
   const box = useRef<HTMLDialogElement>(null)
   const origin = useRef<Element | null>(null)
-  const [menu, setMenu] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const [previous, setPrevious] = useState<string>(
     typeof history === 'undefined' ? '' : history.state?.previous || '',
@@ -410,6 +437,17 @@ function App() {
     const update = () => {
       const route = location.hash.slice(1)
       setMenu(false)
+      if (route === 'assistant') {
+        openChat()
+        history.replaceState(
+          history.state,
+          '',
+          location.pathname +
+            location.search +
+            (box.current?.open ? '#' + hash : ''),
+        )
+        return
+      }
       if (!Object.hasOwn(pages, route.split('/')[0])) {
         if (box.current?.open) setLeaving(true)
         return
@@ -431,13 +469,25 @@ function App() {
       setLeaving(false)
       setHash(route)
     }
+    if (location.hash === '#assistant') update()
     const keyboard = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && chat === 'open') {
+        e.preventDefault()
+        setChat('mini')
+        return
+      }
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable ||
+          e.target.closest('input,textarea,select'))
+      )
+        return
       if (box.current?.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat)
         return
       if (e.key === 'Escape') setExplore(false)
       if (e.key === '/') {
         e.preventDefault()
-        location.hash = 'assistant'
+        openChat()
       }
     }
     window.addEventListener('keydown', keyboard)
@@ -446,7 +496,7 @@ function App() {
       window.removeEventListener('hashchange', update)
       window.removeEventListener('keydown', keyboard)
     }
-  }, [hash])
+  }, [hash, chat, openChat])
   const finishClose = useCallback(() => {
     box.current?.close()
     setMenu(false)
@@ -501,11 +551,13 @@ function App() {
     setLeaving(true)
   }
   const toggle = () => {
-    if (!explore) void loadContent().catch(() => {})
+    if (!explore && !matchMedia('(pointer: coarse)').matches)
+      void loadContent().catch(() => {})
     setExplore((s) => !s)
   }
   return (
     <div
+      ref={home}
       className={[
         'universe',
         night ? 'night' : 'day',
@@ -583,8 +635,8 @@ function App() {
           <div className="actions">
             <a
               className="primary"
-              onFocus={() => void loadContent().catch(() => {})}
-              onPointerEnter={() => void loadContent().catch(() => {})}
+              onFocus={() => void loadGuide().catch(() => {})}
+              onPointerEnter={() => void loadGuide().catch(() => {})}
               href="#assistant"
               onClick={(event) => {
                 if (
@@ -592,8 +644,10 @@ function App() {
                   !event.ctrlKey &&
                   !event.shiftKey &&
                   !event.altKey
-                )
-                  greet.current = true
+                ) {
+                  event.preventDefault()
+                  openChat()
+                }
               }}
               aria-keyshortcuts="/"
             >
@@ -652,6 +706,10 @@ function App() {
           aria-labelledby="section-heading"
           onCancel={(e) => {
             e.preventDefault()
+            if (chat === 'open') {
+              setChat('mini')
+              return
+            }
             if (menu) {
               setMenu(false)
               menuButton.current?.focus()
@@ -738,6 +796,16 @@ function App() {
                         {label}
                       </a>
                     ))}
+                  <a
+                    href="#assistant"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openChat()
+                    }}
+                  >
+                    <Mic />
+                    Talk to me
+                  </a>
                 </nav>
                 <button
                   className="closePanel"
@@ -755,17 +823,33 @@ function App() {
                 aria-label={title}
               >
                 <Suspense fallback={<div role="status">Loading…</div>}>
-                  <Content
-                    section={key}
-                    slug={slug}
-                    chat={{ turns, setTurns, greet }}
-                  />
+                  <Content section={key} slug={slug} />
                 </Suspense>
               </div>
             </div>
           )}
         </dialog>
       </div>
+      {chat !== 'closed' && (
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              style={{ position: 'fixed', bottom: 24, right: 20 }}
+            >
+              Opening chat…
+            </div>
+          }
+        >
+          <Guide
+            home={home}
+            box={box}
+            inPanel={!!key}
+            mini={chat === 'mini'}
+            onChange={setChat}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -2,7 +2,6 @@ import { Services, Contact } from './Connect'
 import { ArrowLeft, ArrowUpRight, Sparkle, Award } from 'lucide-react'
 import { profile } from './portfolio'
 import { articles } from './articles'
-import Guide, { type ChatProps } from './Guide'
 import { paths } from './marks'
 import About from './About'
 import Experience from './Experience'
@@ -59,16 +58,12 @@ function LineArt({ variant }: { variant: number }) {
 export default function Content({
   section,
   slug,
-  chat,
 }: {
   section: string
   slug?: string
-  chat: ChatProps
 }) {
   const article = articles.find((a) => a.slug === slug)
   switch (section) {
-    case 'assistant':
-      return <Guide {...chat} />
     case 'projects':
       return <Work slug={slug} />
     case 'contact':

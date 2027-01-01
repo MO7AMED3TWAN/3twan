@@ -35,7 +35,7 @@ export default async function handler(req: Req, res: ServerResponse) {
     return end(413, { error: 'SIZE' })
   const b = req.body
   if (!b || typeof b !== 'object') return end(400, { error: 'INPUT' })
-  const { question, audio, history, voice, consent } = b as Record<
+  const { question, audio, history, voice, consent, language } = b as Record<
     string,
     unknown
   >
@@ -76,7 +76,16 @@ export default async function handler(req: Req, res: ServerResponse) {
       'chat',
       {
         input,
-        system_instruction: instructions(question),
+        system_instruction: instructions(
+          question,
+          language === 'ar' || language === 'en'
+            ? language
+            : question
+              ? /[\u0600-\u06ff]/.test(question)
+                ? 'ar'
+                : 'en'
+              : undefined,
+        ),
         generation_config: { max_output_tokens: 500 },
       },
       id,

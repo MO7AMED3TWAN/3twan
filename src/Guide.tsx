@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowUp,
   Mic,
@@ -6,11 +13,10 @@ import {
   Square,
   VolumeX,
   ArrowUpRight,
-  GraduationCap,
-  AudioLines,
-  Cloud,
+  Minus,
+  X,
   RotateCcw,
-  Play,
+  Info,
 } from 'lucide-react'
 import { profile, experience, services } from './portfolio'
 import './Guide.css'
@@ -41,7 +47,7 @@ function lookup(input: string, ar: boolean) {
       /who are you|your name|what can you do|انت مين|مين انت|اسمك|بتعمل ايه/,
       '',
       t(
-        intro,
+        'I’m Atwan, Mohamed’s AI assistant. Ask me about his work, services or projects.',
         'أنا عطوان، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.',
       ),
     ],
@@ -203,19 +209,20 @@ export type Turn = {
   arabic: boolean
   cloud?: boolean
 }
-// Keep context across hash navigation only. No chat data is persisted.
-export type ChatProps = {
-  turns: Turn[]
-  setTurns: (turns: Turn[]) => void
-  greet: React.RefObject<boolean>
+type ChatProps = {
+  home: React.RefObject<HTMLDivElement | null>
+  box: React.RefObject<HTMLDialogElement | null>
+  inPanel: boolean
+  mini: boolean
+  onChange: (value: 'closed' | 'open' | 'mini') => void
 }
-const intro =
-  'Hi, I’m Atwan, Mohamed’s digital assistant. Ask me about his work in English or Arabic.'
-const suggestions = [
-  [Cloud, 'What does Mohamed do at Huawei Cloud?'],
-  [AudioLines, 'How does his Arabic speech project work?'],
-  [GraduationCap, 'What did he build for his graduation project?'],
-] as const
+const welcome = [
+  'السلام عليكم، أنا محمد عطوان، مهندس ذكاء اصطناعي.',
+  'في هواوي كلاود بساعد الشركات تصمّم وتختبر حلول الذكاء الاصطناعي. ببني مساعدين يجاوبوا من مستنداتك، وبطوّر أنظمة بتفهم الكلام المصري حتى وسط الدوشة.',
+  'كيف بقدر أساعدك اليوم؟',
+]
+const intro = welcome.join(' ')
+const languageOf = (s: string) => (/\p{Script=Arabic}/u.test(s) ? 'ar' : 'en')
 const synth = window.speechSynthesis
 const canRecord =
   typeof MediaRecorder !== 'undefined' &&
@@ -232,7 +239,49 @@ const labels: Record<string, string> = {
   testimonials: 'Testimonials',
   contact: 'Contact Mohamed',
 }
-export default function Guide({ turns, setTurns, greet }: ChatProps) {
+export default function Guide({
+  home,
+  box,
+  inPanel,
+  mini,
+  onChange,
+}: ChatProps) {
+  const [host] = useState(() => document.createElement('div'))
+  const [turns, setTurns] = useState<Turn[]>([])
+  const language = useRef<'en' | 'ar' | undefined>(undefined)
+  const [details, setDetails] = useState(false)
+  const audible = useRef(true)
+  const [viewport, setViewport] = useState(() => ({
+    height: window.visualViewport?.height || innerHeight,
+    lift: 0,
+  }))
+  useLayoutEffect(() => {
+    // Keep one portal container across native modal boundaries so audio and requests survive.
+    const parent = inPanel ? box.current : home.current
+    host.style.display = 'contents'
+    parent?.appendChild(host)
+    return () => host.remove()
+  }, [host, inPanel, home, box])
+  useEffect(() => {
+    const vv = window.visualViewport
+    const resize = () => {
+      const height = vv?.height || innerHeight
+      const bottom = inPanel
+        ? (box.current?.getBoundingClientRect().bottom ?? innerHeight)
+        : innerHeight
+      setViewport({
+        height,
+        lift: Math.max(0, bottom - height - (vv?.offsetTop || 0)),
+      })
+    }
+    vv?.addEventListener('resize', resize)
+    vv?.addEventListener('scroll', resize)
+    return () => {
+      vv?.removeEventListener('resize', resize)
+      vv?.removeEventListener('scroll', resize)
+    }
+  }, [inPanel, box])
+
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
@@ -242,16 +291,13 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [spoken, setSpoken] = useState(true)
-  const [voiceLang, setVoiceLang] = useState(
-    turns.at(-1)?.arabic ? 'ar-EG' : 'en-US',
-  )
   const [warning, setWarning] = useState('')
   const [until, setUntil] = useState(0)
   const mic = useRef<Dictation | null>(null)
   const recorder = useRef<ReturnType<typeof record> | null>(null)
   const voice = useRef<SpeechSynthesisUtterance | null>(null)
   const player = useRef<HTMLAudioElement | null>(null)
-  const clip = useRef('')
+
   const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
   const online = available && approved && !until
@@ -330,7 +376,8 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
     request.current = null
     cancelMic()
     stop()
-    clip.current = ''
+
+    language.current = undefined
     setTurns([])
     setWarning('')
     setQuery('')
@@ -349,8 +396,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
       })
       .catch(() => {})
     const timer = window.setTimeout(() => {
-      if (greet.current) speak(intro)
-      greet.current = false
+      if (audible.current) speak(intro, true)
     }, 0)
     return () => {
       controller.abort()
@@ -370,7 +416,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
         synth?.cancel()
       }
     }
-  }, [greet, speak])
+  }, [speak])
   useEffect(() => {
     if (!until) return
     const timer = setTimeout(
@@ -384,37 +430,42 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
   }, [until])
   useEffect(() => {
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight
-  }, [turns, pending])
+  }, [turns, pending, mini, viewport, inPanel])
   async function ask(raw: string, audio?: string) {
     const input = raw.trim()
     if ((!input && !audio) || request.current) return
     cancelMic()
     stop()
     setWarning('')
-    clip.current = ''
+
     setQuery('')
+    setDetails(false)
+    if (input) language.current ??= languageOf(input)
     function add(q: string, answer: string, target: string, cloud: boolean) {
-      const arabic = /\p{Script=Arabic}/u.test(answer)
+      language.current ??= languageOf(q)
+      const arabic = language.current === 'ar'
       setTurns([
         ...turns.slice(-19),
         { input: q, answer, target, arabic, cloud },
       ])
-      setVoiceLang(arabic ? 'ar-EG' : 'en-US')
+
       setPending('')
     }
     function fallback() {
       if (!input) return
-      const reply = lookup(input, /\p{Script=Arabic}/u.test(input))
+      const reply = lookup(input, language.current === 'ar')
       add(input, reply.answer, reply.target, false)
-      if (spoken && !approved)
-        speak(reply.answer, /\p{Script=Arabic}/u.test(input))
+      if (audible.current && !approved)
+        speak(reply.answer, language.current === 'ar')
     }
     if (!online) return fallback()
     const controller = new AbortController()
     request.current = controller
     setPending(input || 'Voice message')
     const timeout = setTimeout(() => controller.abort(), 30000)
-    let answered = false
+    let answered = false,
+      voiceReceived = false,
+      replyText = ''
     try {
       const res = await fetch('/api/atwan', {
         method: 'POST',
@@ -424,7 +475,8 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
           question: input,
           audio,
           consent: true,
-          voice: spoken,
+          voice: audible.current,
+          language: language.current,
           history: turns
             .filter((t) => t.cloud)
             .slice(-3)
@@ -466,16 +518,18 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
           if (part.answer && !answered) {
             add(input || part.transcript, part.answer, part.target, true)
             answered = true
-            setLoadingVoice(spoken)
+            replyText = part.answer
+            setLoadingVoice(spoken && audible.current)
           }
-          if (part.audio && answered && spoken) {
-            clip.current = part.audio
-            speak('', false, part.audio)
+          if (part.audio && answered && audible.current) {
+            voiceReceived = true
+            speak(replyText, language.current === 'ar', part.audio)
           }
         }
         if (done) break
       }
-      if (!answered || (spoken && !clip.current)) throw Error()
+      if (!answered || (spoken && audible.current && !voiceReceived))
+        throw Error()
     } catch {
       if (request.current !== controller) return
       setWarning(
@@ -518,7 +572,14 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
     if (!recognition) return failed()
     const audio = new recognition()
     mic.current = audio
-    audio.lang = voiceLang
+    audio.lang =
+      language.current === 'ar'
+        ? 'ar-EG'
+        : language.current === 'en'
+          ? 'en-US'
+          : navigator.language.startsWith('ar')
+            ? 'ar-EG'
+            : 'en-US'
     audio.onresult = (e) => {
       if (mic.current === audio) void ask(e.results[0][0].transcript)
     }
@@ -537,260 +598,275 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
       failed()
     }
   }
-  const last = turns.at(-1)
+
   const busy = !!pending || loadingVoice
   const state = listening
     ? 'Listening'
     : pending
       ? 'Thinking'
       : loadingVoice
-        ? 'Voicing'
+        ? 'Preparing audio'
         : speaking
           ? 'Speaking'
           : 'Ready'
-  return (
-    <div className="atwanGuide" data-state={state}>
-      <aside className="atwanGuideStage">
-        <div className="atwanGuideOrbit" aria-hidden="true">
-          <svg viewBox="-150 -150 300 300">
-            <circle r="137" strokeDasharray="1 6" />
-            <circle r="109" />
-            <ellipse rx="146" ry="76" transform="rotate(-32)" />
-            <ellipse rx="146" ry="76" transform="rotate(32)" opacity=".42" />
-            <circle
-              r="122"
-              stroke="var(--accent)"
-              strokeDasharray="66 317"
-              transform="rotate(-65)"
-            />
-            <g fill="var(--accent)" stroke="none">
-              <circle cx="124" cy="-77" r="3" />
-              <circle cx="-124" cy="77" r="3" />
-            </g>
-          </svg>
-          <div>
-            <img src="/about.jpg" alt="" />
-          </div>
-        </div>
-        <div className="atwanGuideIdentity">
-          <strong>Atwan</strong>
-          <span>Mohamed Atwan’s digital assistant</span>
-        </div>
-        <div className="atwanGuideStatus" role="status">
-          <div aria-hidden="true">
-            {Array.from({ length: 19 }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  height:
-                    4 +
-                    Math.sin(i * 1.86) ** 2 *
-                      18 *
-                      Math.sin((i * Math.PI) / 18) +
-                    'px',
-                  animationDelay: -i * 0.19 + 's',
-                }}
+  const mute = (
+    <button
+      type="button"
+      className="atIcon"
+      aria-label={spoken ? 'Voice off' : 'Voice on'}
+      title={spoken ? 'Voice off' : 'Voice on'}
+      onClick={() => {
+        audible.current = !spoken
+        if (spoken) {
+          stop()
+          setLoadingVoice(false)
+          if (loadingVoice) {
+            request.current?.abort()
+            request.current = null
+          }
+        }
+        setSpoken(!spoken)
+      }}
+    >
+      {spoken ? <Volume2 /> : <VolumeX />}
+    </button>
+  )
+  const status = (
+    <span className="atPulse" data-live={state !== 'Ready'} aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  )
+  const transport = (
+    <button
+      type="button"
+      className="atIcon atMic"
+      aria-pressed={listening}
+      aria-label={listening ? 'Finish recording' : 'Speak'}
+      disabled={busy}
+      onClick={dictate}
+    >
+      {listening ? <Square /> : <Mic />}
+    </button>
+  )
+  const miniView = (
+    <div className="atMini">
+      <button aria-label="Restore chat" onClick={() => onChange('open')}>
+        {status}
+        <span>{state === 'Ready' ? 'Atwan' : state}</span>
+      </button>
+      {listening && transport}
+      {mute}
+    </div>
+  )
+  return createPortal(
+    <div
+      className={'atDock' + (inPanel ? ' inPanel' : '')}
+      style={
+        {
+          '--chatView': viewport.height + 'px',
+          '--lift': viewport.lift + 'px',
+        } as React.CSSProperties
+      }
+      onClick={(e) => e.stopPropagation()}
+    >
+      {mini ? (
+        miniView
+      ) : (
+        <section className="atChat" aria-label="Talk to Atwan">
+          <div className="atHead">
+            <div className="atPhoto">
+              <img
+                decoding="async"
+                src="/about.jpg"
+                alt=""
+                width="44"
+                height="44"
               />
-            ))}
-          </div>
-          {state}
-        </div>
-      </aside>
-      <div className="atwanGuideChat">
-        <div className="atwanGuideBar">
-          <span>{online ? 'Gemini · EN / AR' : 'Local · EN / AR'}</span>
-          {(synth || online) && (
+            </div>
+            <div className="atIdentity">
+              <strong>Atwan</strong>
+              <span role="status">
+                {status}
+                {state === 'Ready' ? 'AI assistant' : state}
+              </span>
+            </div>
+            {mute}
             <button
-              disabled={busy || listening}
-              aria-pressed={spoken}
+              className="atIcon"
+              aria-label="Minimize chat"
+              onClick={() => onChange('mini')}
+            >
+              <Minus />
+            </button>
+            <button
+              className="atIcon"
+              aria-label="Close chat"
               onClick={() => {
-                stop()
-                setSpoken(!spoken)
+                reset()
+                onChange('closed')
               }}
             >
-              {spoken ? <Volume2 /> : <VolumeX />} Voice {spoken ? 'on' : 'off'}
+              <X />
             </button>
-          )}
-        </div>
-        {!last && !pending ? (
-          <div className="atwanGuideWelcome">
-            <h3>
-              Where should we <em>start?</em>
-            </h3>
-            <p>Ask about Mohamed’s projects, skills or services.</p>
-            {suggestions.map(([Icon, text]) => (
-              <button key={text} onClick={() => ask(text)}>
-                <Icon />
-                {text}
-                <ArrowUpRight />
-              </button>
-            ))}
           </div>
-        ) : (
           <div
-            className="atwanGuideLog"
-            ref={thread}
+            className="atThread"
             role="log"
             aria-label="Conversation"
+            ref={thread}
           >
+            <div className="atHello" lang="ar" dir="rtl">
+              <strong>{welcome[0]}</strong>
+              <p>{welcome[1]}</p>
+              <b>{welcome[2]}</b>
+            </div>
             {turns.map(({ input, answer, arabic, target }, i) => (
-              <div key={i}>
-                <p className="atwanGuideUser" dir="auto">
+              <div key={i} className="atPair">
+                <p className="atQuestion" dir="auto">
                   {input}
                 </p>
-                <b>Atwan · {turns[i].cloud ? 'Gemini' : 'Profile'}</b>
-                <p dir={arabic ? 'rtl' : 'ltr'} lang={arabic ? 'ar' : 'en'}>
+                <p
+                  className="atReply"
+                  dir={arabic ? 'rtl' : 'ltr'}
+                  lang={arabic ? 'ar' : 'en'}
+                >
                   {answer}
                 </p>
-                {target === 'cv' && (
-                  <a href={profile.resume} target="_blank" rel="noreferrer">
-                    View CV <ArrowUpRight />
-                  </a>
-                )}
-                {target && target !== 'cv' && (
-                  <a href={'#' + target}>
-                    {labels[target.split('/')[0]] || 'Explore'} <ArrowUpRight />
-                  </a>
-                )}
-                {target === 'contact' && (
-                  <a href={'mailto:' + profile.email}>
-                    Email Mohamed <ArrowUpRight />
+                {target && (
+                  <a
+                    href={target === 'cv' ? profile.resume : '#' + target}
+                    target={target === 'cv' ? '_blank' : undefined}
+                    rel="noreferrer"
+                    onClick={() => onChange('mini')}
+                  >
+                    {target === 'cv'
+                      ? 'View CV'
+                      : labels[target.split('/')[0]] || 'Explore'}
+                    <ArrowUpRight />
                   </a>
                 )}
               </div>
             ))}
             {pending && (
-              <div>
-                <p className="atwanGuideUser" dir="auto">
+              <div className="atPair">
+                <p className="atQuestion" dir="auto">
                   {pending}
                 </p>
-                <b>Thinking…</b>
+                <span className="atTyping">{status} Thinking…</span>
               </div>
             )}
           </div>
-        )}
-        <div className="atwanGuideDock">
           {available && !approved && (
-            <label className="agentConsent">
+            <label className="atConsent">
               <input
                 type="checkbox"
-                checked={approved}
                 onChange={() => {
                   cancelMic()
-                  stop()
-                  setWarning('')
                   setApproved(true)
+                  setWarning('')
                 }}
               />
-              Enable Gemini · I’m 18+ and agree to send questions and voice to
-              Google. Google may review them to improve its models. Avoid
-              private details.
+              <span>
+                Enable Gemini · I’m 18+ and agree to send text and voice to
+                Google for processing and possible model improvement.
+              </span>
             </label>
           )}
-          {approved && (
-            <button
-              className="agentDisconnect"
-              onClick={() => {
-                reset()
-                setApproved(false)
-              }}
-            >
-              Switch to local search
-            </button>
+          {details && (
+            <div className="atInfo">
+              <p>
+                {online
+                  ? 'Gemini uses the last three exchanges. Avoid sharing private details.'
+                  : regional
+                    ? 'Gemini is unavailable in this region. Answers come from a local profile search.'
+                    : 'Local profile search is active.'}{' '}
+                {!activeMic &&
+                  recognition &&
+                  'Your browser may process voice online.'}
+              </p>
+              {approved && (
+                <button
+                  onClick={() => {
+                    reset()
+                    setApproved(false)
+                    setDetails(false)
+                  }}
+                >
+                  Use local search
+                </button>
+              )}
+            </div>
           )}
-          <div className="atwanGuideActions">
-            {(synth || clip.current) && (
-              <button
-                disabled={listening || busy}
-                onClick={() =>
-                  speaking
-                    ? stop()
-                    : speak(last?.answer ?? intro, last?.arabic, clip.current)
-                }
-              >
-                {speaking ? <Square /> : <Play />}
-                {speaking
-                  ? 'Stop audio'
-                  : last
-                    ? 'Replay answer'
-                    : 'Play intro'}
-              </button>
+          {warning && (
+            <div className="atNotice" role="status">
+              {warning}
+            </div>
+          )}
+          <form
+            className="atComposer"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void ask(query)
+            }}
+          >
+            {(activeMic || recognition) && transport}
+            {listening ? (
+              <>
+                <span className="atListening">Listening…</span>
+                <button
+                  type="button"
+                  className="atIcon"
+                  aria-label="Cancel recording"
+                  onClick={cancelMic}
+                >
+                  <X />
+                </button>
+              </>
+            ) : (
+              <>
+                <input
+                  dir="auto"
+                  aria-label="Question"
+                  placeholder="Message Atwan…"
+                  autoComplete="off"
+                  maxLength={700}
+                  value={query}
+                  onChange={(e) => setQuery(e.currentTarget.value)}
+                />
+                <button
+                  className="atIcon atSend"
+                  aria-label="Send question"
+                  disabled={!query.trim() || busy}
+                >
+                  <ArrowUp />
+                </button>
+              </>
             )}
-            {(last || busy) && (
+          </form>
+          <div className="atFoot">
+            <button
+              aria-expanded={details}
+              onClick={() => setDetails(!details)}
+            >
+              <Info />
+              {online
+                ? 'Gemini AI'
+                : approved
+                  ? 'Profile search'
+                  : 'About this chat'}
+            </button>
+            {(turns.length > 0 || pending) && (
               <button onClick={reset}>
                 <RotateCcw />
                 New chat
               </button>
             )}
           </div>
-          {(activeMic || recognition) && (
-            <div className="agentVoice">
-              <button
-                type="button"
-                disabled={busy}
-                aria-pressed={listening}
-                onClick={dictate}
-              >
-                {listening ? <Square /> : <Mic />}
-                {listening
-                  ? activeMic
-                    ? 'Finish & send'
-                    : 'Stop listening'
-                  : 'Tap to speak'}
-              </button>
-              {listening && activeMic ? (
-                <button onClick={cancelMic}>Cancel</button>
-              ) : activeMic ? (
-                <span>English or Arabic · Auto-detect</span>
-              ) : (
-                <select
-                  aria-label="Microphone language"
-                  disabled={listening}
-                  value={voiceLang}
-                  onChange={(e) => setVoiceLang(e.target.value)}
-                >
-                  <option value="en-US">English</option>
-                  <option value="ar-EG">Arabic</option>
-                </select>
-              )}
-            </div>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              void ask(query)
-            }}
-          >
-            <input
-              dir="auto"
-              aria-label="Question"
-              disabled={listening}
-              placeholder={listening ? 'Listening…' : 'Type a question…'}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              maxLength={700}
-              required
-            />
-            <button
-              aria-label="Send question"
-              disabled={!query.trim() || busy || listening}
-            >
-              <ArrowUp />
-            </button>
-          </form>
-          {warning && <p role="status">{warning}</p>}
-          <p>
-            {online
-              ? 'Gemini · AI answers may be inaccurate. Avoid private details.'
-              : regional
-                ? 'Local search · Gemini is unavailable in your region.'
-                : 'Local profile search · Limited answers.'}
-            {!activeMic &&
-              recognition &&
-              ' Browser dictation may process audio online.'}
-          </p>
-        </div>
-      </div>
-    </div>
+        </section>
+      )}
+    </div>,
+    host,
   )
 }
