@@ -54,7 +54,7 @@ const panels = {
 } as const
 const secondary = {
   contact: ['Contact me', Mail],
-  certificates: ['Huawei certifications', Award],
+  certificates: ['Certifications', Award],
 } as const
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
@@ -532,7 +532,7 @@ function App() {
     const dialog = box.current!
     document.title = title
       ? title + ' | Mohamed Atwan'
-      : 'Mohamed Atwan | AI Engineer specializing in NLP'
+      : 'Mohamed Atwan | AI & Cloud Solution Architect'
     if (title) {
       if (!dialog.open) {
         const source = origin.current?.getBoundingClientRect()
@@ -612,7 +612,7 @@ function App() {
           <div className="intro">
             <div className="specialty">
               <span />
-              AI Engineer <i /> Natural Language Processing
+              HCIP Certified <i /> AI &amp; Cloud Architecture
             </div>
             <h1 aria-label="Mohamed Atwan">
               Mohamed
@@ -625,9 +625,7 @@ function App() {
               />
             </h1>
             <p>
-              I build AI agents and retrieval systems. My speech models
-              transcribe Modern Standard Arabic and Egyptian Arabic in noisy
-              recordings.
+              {profile.statement}
             </p>
           </div>
           <div className="career">
@@ -682,13 +680,13 @@ function App() {
               <Award aria-hidden="true" />
               <span>
                 <strong>Arabic Speech Recognition</strong>
-                5th at MTC-AIC2 <ArrowUpRight aria-hidden="true" />
+                5th of 120 · MTC-AIC2 <ArrowUpRight aria-hidden="true" />
               </span>
             </a>
             <a href="/projects/hadith-ai/" onClick={openPanel}>
               <GraduationCap aria-hidden="true" />
               <span>
-                <strong>Hadith Retrieval Assistant</strong>
+                <strong>Arabic Hadith Assistant</strong>
                 Graduation project <ArrowUpRight aria-hidden="true" />
               </span>
             </a>
@@ -704,7 +702,7 @@ function App() {
             LinkedIn <ArrowUpRight />
           </a>
           <span className="location">
-            <Globe2 /> New Cairo, Egypt
+            <Globe2 /> {profile.location}
           </span>
         </footer>
         <dialog

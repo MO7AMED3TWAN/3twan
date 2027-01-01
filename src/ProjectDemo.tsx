@@ -57,9 +57,9 @@ function useInference() {
 }
 
 const steps = [
-  ['Prepare','Build the collection','I curated and cleaned a collection of authenticated hadiths for retrieval and model training.'],
-  ['Retrieve','Find a passage by meaning','I optimized embeddings for semantic search. LangChain coordinates retrieval from Qdrant so a question can match a passage even when the wording differs.'],
-  ['Explain','Generate an explanation','I fine-tuned Qwen 2.5 (1.5B) with LoRA to generate explanations and practical lessons using the retrieved context.'],
+  ['Prepare','Build the collection','I prepared Arabic texts from Sahih al-Bukhari and Sahih Muslim.'],
+  ['Retrieve','Find a passage by meaning','I oversaw embedding fine-tuning for Arabic semantic search. Our RAG demo used GATE-AraBERT, LangChain and ChromaDB to show source passages alongside answers.'],
+  ['Compare','Test model sizes','I supervised LoRA and QLoRA experiments comparing Qwen2.5 0.5B and 1.5B. One supervised run in LLaMA-Factory used 24,160 examples.'],
 ]
 export function Reader() {
   const [chapter,setChapter] = useState(0)

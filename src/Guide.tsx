@@ -83,7 +83,7 @@ const canRecord =
 const labels: Record<string, string> = {
   about: 'About Mohamed',
   experience: 'Experience',
-  certificates: 'Huawei certifications',
+  certificates: 'Certifications',
   services: 'Services',
   projects: 'Projects',
   skills: 'Skills',

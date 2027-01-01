@@ -31,7 +31,7 @@ const guides: Guide[] = [
       [
         'Decide what the model should learn',
         'If the passage is correct but the assistant repeatedly misses the same instruction, try clear examples and an explicit response format. Fine-tuning becomes worth testing when the desired behavior is stable and you have representative examples and a separate evaluation set.',
-        'In my graduation project, I led the development of a Hadith retrieval assistant. I used LangChain and Qdrant for retrieval and fine-tuned Qwen 2.5 1.5B with LoRA for generation. Those were separate engineering decisions. For a new assistant, I would test each against the failure it is meant to fix.',
+        'My graduation team used GATE-AraBERT, LangChain and ChromaDB to retrieve source passages. Separately, I supervised LoRA and QLoRA experiments with two sizes of Qwen2.5. We could examine what the assistant retrieved independently of how the model answered.',
       ],
     ],
   },
@@ -52,7 +52,7 @@ const guides: Guide[] = [
       [
         'Separate dialect from recording conditions',
         'Create groups for Egyptian Arabic and Modern Standard Arabic. Within each group, include the conditions you actually expect, such as a close microphone, a phone recording or background traffic. Keep recordings from the same speaker or session together when separating training and evaluation data.',
-        'I led the team that placed fifth at MTC-AIC2. Our DeepSpeech 2 project addressed noisy Arabic speech from films and street conversations. I worked on noise reduction, silence removal, data augmentation and extracting features such as MFCCs and spectrograms.',
+        'I led a four-person team to fifth place out of 120 teams at MTC-AIC2. I prepared about 50,000 samples from Egyptian films and TV series, cleaned the transcripts and trained DeepSpeech 2 from scratch in TensorFlow and Keras.',
       ],
       [
         'Review the errors that change meaning',
@@ -78,7 +78,7 @@ const guides: Guide[] = [
       [
         'Draw the path of one request',
         'Follow a question from the application through document retrieval, model inference and the final response. Mark which components handle customer data, which team owns each component and where a delay would be visible to the user.',
-        'At Huawei Cloud, my work includes technical consultations, cloud architecture and AI proofs of concept. I have worked with ModelArts and MaaS on language model workflows. For a new pilot, the workload and operating constraints guide which services to evaluate.',
+        'I tested Huawei Cloud MaaS against the Anthropic API inside a customer’s existing AI agent. Over a month, the trial processed about 450 million tokens. Keeping the customer’s application in the evaluation helped us test the service in context.',
       ],
       [
         'Compare cost per accepted answer',
@@ -109,7 +109,7 @@ const guides: Guide[] = [
       [
         'Test what happens when the answer is unclear',
         'Try a customer with two open orders, a Friday that falls on a holiday and a request that times out after submission. A safe response to an uncertain outcome starts by checking the current order status before trying again.',
-        'My work at Huawei Cloud includes chatbots, NLP systems and interactive AI workflows. For a first agent pilot, I would measure completed tasks, incorrect actions and handoffs separately. A helpful explanation and a successfully updated order are different outcomes.',
+        'At Huawei Cloud, I built agents with Python and LangChain and automated recurring work with Dify and n8n. For a first agent pilot, I would measure completed tasks, incorrect actions and handoffs separately.',
       ],
     ],
   },
@@ -135,7 +135,7 @@ const guides: Guide[] = [
       [
         'Test retrieval before generation',
         'Inspect the highest-ranked passages without asking the model to write an answer. If the expected passage never appears, compare keyword and embedding searches. If the correct paragraph is present, examine the context sent to the model and the instructions it received.',
-        'For the Hadith Retrieval Assistant, I prepared a collection of authenticated hadiths and optimized embeddings for semantic search. A useful evaluation question for this kind of system is whether a paraphrase still brings back the intended passage and its source.',
+        'For the Arabic Hadith Assistant, I prepared Arabic source texts and oversaw embedding fine-tuning. A useful evaluation is to paraphrase a question and check whether it still retrieves the right passage.',
       ],
     ],
   },
@@ -146,7 +146,7 @@ const guides: Guide[] = [
     excerpt:
       'Version the documents, model and instructions together so you can explain a change in behavior and roll it back.',
     service: 'cloud-ai',
-    action: 'Discuss deployment and MLOps',
+    action: 'Discuss workflow automation',
     sections: [
       [
         'Give each release a record',
@@ -156,7 +156,7 @@ const guides: Guide[] = [
       [
         'Compare the same requests side by side',
         'Run the current and proposed versions on a shared set of approved examples. Include an ambiguous request and a question the documents cannot answer. Check the source passage alongside the final response.',
-        'My Huawei Cloud work includes MLOps pipelines and cloud automation. In a release review, I would separate retrieval errors from generation errors. If the wrong document appears in search, changing the wording of the answer can hide the problem.',
+        'I coached colleagues on automating internal work with Dify and n8n. In a release review, I would separate retrieval errors from generation errors. If the wrong document appears in search, changing the wording of the prompt may leave the problem untouched.',
       ],
       [
         'Plan the return path',

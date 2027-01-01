@@ -77,9 +77,7 @@ export default function Content({
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={paths.huawei} />
             </svg>
-            <h3>
-              Huawei Cloud Developer Group Organizer · Dec 2024 – May 2026
-            </h3>
+            <h3>Huawei certifications and additional credentials</h3>
           </div>
           <div className="collection three">
             {profile.certifications.map((c) => (

@@ -5,12 +5,11 @@ import {
   MessagesSquare,
   Plus,
 } from 'lucide-react'
-import { experience, otherWork } from './portfolio'
+import { experience, otherWork, evaluations, profile } from './portfolio'
 import { paths } from './marks'
 import './Experience.css'
 
 // The three stops sit at the centers of the 30%, 30% and 40% columns.
-// A separate freelance track has no start date in the resume.
 function CareerRoutes() {
   const route =
     'M0 114 C65 87 85 131 180 131 C319 131 340 30 462 84 Q509 104 540 104 C677 104 671 163 803 124 S905 86 960 86 C1066 86 1104 23 1200 38'
@@ -81,7 +80,6 @@ function CareerRoutes() {
 }
 
 export default function Experience() {
-  const [freelance, ...earlier] = otherWork
   return (
     <div className="careerMap">
       <CareerRoutes />
@@ -117,16 +115,29 @@ export default function Experience() {
       </ol>
       <div className="sideWork">
         <MessagesSquare />
-        <strong>{freelance.role}</strong>
-        <span>{freelance.company}</span>
-        <b>{freelance.period}</b>
+        <strong>Cairo ICT 2026</strong>
+        <span>{profile.achievements[1]}</span>
       </div>
+      <details className="pastWork" open>
+        <summary>
+          Customer evaluations in Egypt <Plus />
+        </summary>
+        <ol className="caseGrid">
+          {evaluations.map((item) => (
+            <li key={item.title}>
+              <small>{item.title}</small>
+              <h4>{item.result}</h4>
+              <p>{item.detail}</p>
+            </li>
+          ))}
+        </ol>
+      </details>
       <details className="pastWork">
         <summary>
-          Teaching, training &amp; volunteering <Plus />
+          Teaching, training &amp; community leadership <Plus />
         </summary>
         <ol>
-          {earlier.map((job) => (
+          {otherWork.map((job) => (
             <li key={job.role}>
               <small>{job.period}</small>
               <h4>{job.role}</h4>

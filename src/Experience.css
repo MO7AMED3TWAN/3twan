@@ -382,3 +382,8 @@ dialog:has(.careerMap) {
     margin-left: 0;
   }
 }
+
+@container (width > 960px) {
+  .pastWork .caseGrid li { grid-column: span 3; }
+}
+.sideWork span { flex: 1 1 24em; line-height: 1.55; }

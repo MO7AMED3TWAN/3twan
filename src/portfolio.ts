@@ -5,63 +5,89 @@ export const experience = [
     company: 'Huawei Cloud · Egypt Team',
     period: 'Oct 2026 – Present',
     description:
-      'I lead AI projects for enterprise clients in Egypt, from technical consultations to proofs of concept. I design cloud infrastructure for their language models and machine learning workloads.',
+      'As the team’s AI specialist, I advise enterprise and public-sector customers, define performance targets and oversee deployment. I design web and AI infrastructure, size compute and memory, and prepare HLDs, LLDs, BOQs and responses to RFPs and RFIs.',
   },
   {
     role: 'Presales Cloud Solution Architect Assistant',
     company: 'Huawei Cloud · Regional Team',
     period: 'May 2026 – Oct 2026',
     description:
-      'I led proofs of concept for customers and partners across North Africa, integrating LLMs into workflows with ModelArts and MaaS.',
+      'I worked with local architects on banking and telecom accounts in Ethiopia, Morocco and Tunisia, reviewing application requirements and advising customers on cloud services and AI APIs.',
   },
   {
     role: 'AI Engineer',
-    company: 'Huawei Cloud · Overseas Team',
+    company: 'Huawei Cloud · Overseas Ecosystem Team',
     period: 'Oct 2025 – May 2026',
     description:
-      'I built NLP systems and chatbots, fine-tuned language models and automated deployment through MLOps pipelines.',
+      'I built Python and LangChain agents, automated internal work with Dify and n8n and coached colleagues. I also supported a mobile money project in Ethiopia that used Huawei-hosted DeepSeek and Qwen for voice and text transactions.',
+  },
+]
+export const evaluations = [
+  {
+    title: 'AI services',
+    result: '≈450 million tokens',
+    detail:
+      'Over a month, I compared Huawei Cloud MaaS with the Anthropic API inside a customer’s existing AI agent. The trial helped secure a contract.',
+  },
+  {
+    title: 'Web infrastructure',
+    result: 'One-week trial',
+    detail:
+      'I tested cloud servers, a managed relational database and a web application firewall. The customer chose Huawei Cloud over Azure and moved the website into production.',
+  },
+  {
+    title: 'LLM hosting',
+    result: 'Two-week validation',
+    detail:
+      'I validated the infrastructure for hosting large language models. The sales team won the deal against AWS.',
+  },
+  {
+    title: 'Cost analysis',
+    result: '30–40% potential savings',
+    detail:
+      'I compared total cost of ownership across providers. Sizing and pricing reviews revealed these savings on selected workloads. I checked costs again after deployment.',
   },
 ]
 export const otherWork = [
-  {
-    role: 'Freelance NLP Engineer',
-    company: 'Upwork, Khamsat & LinkedIn',
-    period: 'Ongoing',
-  },
   {
     role: 'AI Instructor',
     company: 'Shabab Mobtakeron · Part-time',
     period: 'Oct 2024 – Apr 2025',
     description:
-      'I taught AI and deep learning, tracked student progress and supervised graduation projects.',
+      'I delivered 600+ hours of HCIA-AI instruction to 500+ students in a program overseen by Egypt’s Ministry of Youth and Sports. I supervised 10 graduation projects, including work presented to the minister.',
   },
   {
-    role: 'Business Intelligence Development Trainee',
-    company: 'Information Technology Institute (ITI)',
-    period: 'Jul 2024 – Sep 2024',
-    description:
-      'I worked on data warehouses, advanced SQL and interactive dashboards in Power BI and Tableau.',
-  },
-  {
-    role: 'Data Engineering Trainee',
-    company: 'Digital Egypt Pioneers Initiative (DEPI)',
-    period: 'Jul 2024 – Oct 2024',
-    description:
-      'I used SQL and Python for data engineering and applied MLflow and Hugging Face in machine learning workflows.',
-  },
-  {
-    role: 'Huawei Cloud Developer Group Organizer',
-    company: 'HCDG · Volunteer',
+    role: 'Founder',
+    company: 'Huawei Cloud Developer Group',
     period: 'Dec 2024 – May 2026',
     description:
-      'I promoted developer certifications and helped organize university workshops, hackathons and seminars.',
+      'I led 10+ organizers and grew the local community to over 1,000 members through campus outreach and cloud workshops.',
   },
   {
-    role: 'Alpha and Beta Ambassador',
-    company: 'Microsoft Learn Student Ambassadors · Volunteer',
+    role: 'Beta Ambassador',
+    company: 'Microsoft Learn Student Ambassadors',
     period: 'Sep 2024 – Oct 2025',
     description:
-      'I shared data science, AI and cloud skills through workshops, events and collaborative projects.',
+      'I reached over 1,000 students through sessions on AI, data science and cloud computing.',
+  },
+  {
+    role: 'Business Intelligence Development',
+    company: 'Information Technology Institute (ITI)',
+    period: 'Jul 2024 – Sep 2024',
+    description: 'Training in SQL, Power BI and Tableau.',
+  },
+  {
+    role: 'Data Engineering',
+    company: 'Digital Egypt Pioneers Initiative (DEPI)',
+    period: 'Jul 2024 – Oct 2024',
+    description: 'Training in Python, SQL and data warehousing.',
+  },
+  {
+    role: 'Developer workshops',
+    company: 'Huawei Cloud · Overseas Ecosystem Team',
+    period: 'Oct 2025 – May 2026',
+    description:
+      'I delivered about 20 AI workshops for hundreds of developers and students and helped organize technical events at Creativa Giza and Ain Shams University.',
   },
 ]
 
@@ -77,7 +103,7 @@ export const services = [
     id: 'arabic-speech',
     title: 'Arabic speech recognition',
     description:
-      'Turn Egyptian and Modern Standard Arabic recordings into text. I build speech pipelines that account for background noise and dialect differences.',
+      'Turn noisy Arabic recordings into text. I prepare audio, normalize transcripts and train speech recognition models.',
     prompt:
       'What kind of recordings do you have? Mention the dialect and background noise.',
   },
@@ -85,7 +111,7 @@ export const services = [
     id: 'cloud-ai',
     title: 'Cloud AI architecture',
     description:
-      'Test an AI use case before committing to a deployment. I design cloud infrastructure for language models and build proofs of concept.',
+      'Test a cloud design before deployment. I size infrastructure for AI and web workloads, compare costs and validate performance in a proof of concept.',
     prompt:
       'What workload are you planning, and what should the proof of concept demonstrate?',
   },
@@ -94,46 +120,48 @@ export const services = [
 export const projects = [
   {
     slug: 'hadith-ai',
-    summary: 'RAG · LangChain · Qdrant',
-    title: 'Hadith Chatbot System',
-    category: 'NLP & LLMs',
+    period: 'Sep 2024 – Jun 2025',
+    title: 'Arabic Hadith Assistant',
+    summary:
+      'An Arabic question-answering assistant that shows source passages from Sahih al-Bukhari and Sahih Muslim.',
     description:
-      'An advanced chatbot system that delivers authenticated hadiths, explanations, and actionable lessons. Built with RAG architecture using LangChain and Qdrant vector database.',
-    image: '/project-1.jpg',
+      'I led a team of seven and prepared the Arabic texts. We compared Qwen2.5 0.5B and 1.5B using LoRA and QLoRA. Our graduation project earned an Excellent grade.',
     technologies: [
-      'Python',
       'LangChain',
-      'Qdrant',
-      'QWEN 2.5',
-      'Hugging Face',
-      'PEFT',
+      'ChromaDB',
+      'GATE-AraBERT',
+      'Qwen2.5',
+      'LoRA',
+      'QLoRA',
+      'LLaMA-Factory',
     ],
     features: [
-      'Retrieval-Augmented Generation (RAG) for accurate responses',
-      'Fine-tuned QWEN 2.5 1.5B model using LoRA',
-      'Custom dataset of authenticated hadiths',
-      'Semantic search with optimized embeddings',
+      'One supervised training run used 24,160 examples in LLaMA-Factory.',
+      'I oversaw embedding fine-tuning for Arabic semantic search and supervised model fine-tuning experiments. Our RAG demo displayed sources alongside answers.',
     ],
-    github: 'https://github.com/MO7AMED3TWAN',
-    demo: '/',
+    github:
+      'https://github.com/MO7AMED3TWAN/Protofolio/tree/main/Graduation%20Project%20',
   },
   {
     slug: 'arabic-asr',
-    summary: 'Egyptian Arabic & MSA · 5th in MTC-AIC2',
+    period: 'May 2024 – Sep 2024',
     title: 'Arabic Speech Recognition',
-    category: 'Deep Learning',
+    summary:
+      'A speech recognition model trained from scratch on noisy dialogue from Egyptian films and TV series.',
     description:
-      'Deep Learning-based Speech-to-Text system for Modern Standard Arabic & Egyptian dialects in real-world noisy environments. Ranked 5th in MTC-AIC2 competition.',
-    image: '/project-2.jpg',
-    technologies: ['DeepSpeech 2', 'CNN', 'LSTM', 'GRU', 'MFCC'],
+      'I led a four-person team to fifth place out of 120 teams at MTC-AIC2. I prepared roughly 80 hours of speech across about 50,000 samples and trained a 26.6M-parameter DeepSpeech 2 model.',
+    technologies: [
+      'DeepSpeech 2',
+      'TensorFlow',
+      'Keras',
+      'Convolutional layers',
+      'GRUs',
+    ],
     features: [
-      'DeepSpeech 2 architecture with CNNs & RNNs',
-      'Noise reduction and signal processing',
-      'Support for multiple Arabic dialects',
-      'Training on augmented audio and spectrogram features',
+      'I cleaned transcripts, reduced noise and extracted acoustic features.',
+      '5th out of 120 teams at MTC-AIC2 in 2024.',
     ],
     github: 'https://github.com/MO7AMED3TWAN/MTC-AIC2',
-    demo: '/',
   },
 ]
 

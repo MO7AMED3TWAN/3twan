@@ -153,7 +153,7 @@ function Direct() {
         <img src="/about.jpg" alt="" />
         <div>
           <strong>Mohamed Atwan</strong>
-          <span>AI Engineer · New Cairo, Egypt</span>
+          <span>{profile.title} · {profile.location}</span>
         </div>
       </div>
       <h3>

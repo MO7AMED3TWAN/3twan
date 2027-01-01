@@ -84,10 +84,10 @@ function Mark({ id }: { id: string }) {
 const captions = [
   'Language models, retrieval and AI agents',
   'Machine learning and speech recognition',
-  'Programming, APIs and databases',
-  'Cloud platforms, deployment and monitoring',
-  'Data engineering and business intelligence',
-  'Leadership, communication and languages',
+  'Programming, AI APIs and automation',
+  'Compute, networking, data and security',
+  'Cloud planning and business intelligence',
+  'Teaching, community and languages',
 ]
 const positions = [
   'west',
@@ -104,30 +104,18 @@ const rowStep = Math.sqrt(3) / 2
 // Each staggered row uses point-up hexagons. Keep the inner seven cells for the hub.
 function layout() {
   const clusters: Point[][] = skillGroups.map(() => [])
-  const enlarged: Point[] = []
-  for (let row = -5; row <= 5; row++) {
-    const depth = Math.abs(row)
-    const edge = 5 - depth / 2
+  // Rings 2–4 contain 54 cells. Each 60° sector gets nine skills.
+  const enlarged = Array.from({ length: 9 }, (_, i) => {
+    const angle = (2 * Math.PI * i) / 9 - Math.PI / 2
+    return { x: 2.17 * Math.cos(angle), y: 2.17 * Math.sin(angle) }
+  })
+  for (let row = -4; row <= 4; row++) {
+    const edge = 4 - Math.abs(row) / 2
     for (let x = -edge; x <= edge; x++) {
-      const dx = Math.abs(x)
-      const ring = Math.max(depth, dx + depth / 2)
-      if (ring < 2 || (depth === 5 && dx === 2.5)) continue
-      const point = { x, y: row * rowStep }
-      const left = x < 0 || (x === 0 && depth === 4)
-      const middle = depth < 2 || (depth === 2 && dx >= 3)
-      const group = middle
-        ? left
-          ? 0
-          : 3
-        : row < 0
-          ? left
-            ? 1
-            : 2
-          : left
-            ? 5
-            : 4
-      clusters[group].push(point)
-      if (ring === 2 || (depth === 1 && dx === 2.5)) enlarged.push(point)
+      if (Math.max(Math.abs(row), Math.abs(x) + Math.abs(row) / 2) < 2) continue
+      const y = row * rowStep
+      const sector = Math.floor((Math.atan2(y, x) * 3) / Math.PI + 0.50001)
+      clusters[(sector + 3) % 6].push({ x, y })
     }
   }
   const nearFirst = (a: Point, b: Point) =>
@@ -222,7 +210,7 @@ export default function Skills() {
   const [hover, setHover] = useState<Picked | null>(null)
   const active = hover ?? selected
   const cells = useRef(new Map<string, HTMLButtonElement>())
-  const size = zoom === null ? 11 : 6.1
+  const size = zoom === null ? 9.1 : 6.2
   const center = zoom ?? 0
   const tabStop = selected ?? { group: center, item: 0 }
   function showGroup(group: number | null) {

@@ -6,6 +6,7 @@ const person = {
   '@type': 'Person',
   '@id': origin + '/#mohamed-atwan',
   name: 'Mohamed Atwan',
+  jobTitle: 'AI & Cloud Solution Architect',
   url: origin + '/',
 }
 const escape = (text: string) =>
@@ -23,7 +24,7 @@ export const schema = (data: object) =>
 export const profilePage = schema({
   '@type': 'ProfilePage',
   url: origin + '/',
-  name: 'Mohamed Atwan | AI Engineer specializing in NLP',
+  name: 'Mohamed Atwan | AI & Cloud Solution Architect',
   mainEntity: { '@id': person['@id'] },
 })
 const cases = [
@@ -33,33 +34,32 @@ const cases = [
     label: 'Arabic Speech Recognition',
     title: 'Arabic Speech Recognition for Noisy Audio',
     description:
-      'Mohamed Atwan led the team that placed fifth at MTC-AIC2 with a speech recognition system for Egyptian Arabic and Modern Standard Arabic.',
+      'Mohamed Atwan led a four-person team to fifth place out of 120 teams at MTC-AIC2, training DeepSpeech 2 on noisy Egyptian dialogue.',
     context: 'MTC-AIC2 · 5th place · 2024',
-    question:
-      'How do you transcribe speech from films and street conversations?',
+    question: 'How do you transcribe noisy dialogue from films and TV series?',
     problem:
-      'A street recording carries background noise, pauses and changes in dialect. Our team worked with both Modern Standard Arabic and Egyptian Arabic, so the system had to handle more than clean, formal speech.',
+      'Our dataset contained roughly 80 hours of speech from Egyptian films and TV series. Background noise complicated the task of matching each recording with its transcript.',
     approach:
-      'I built a preprocessing pipeline to reduce noise, remove silence and clean transcripts. I extracted acoustic features including MFCCs and spectrograms, and augmented the training data.',
+      'I prepared about 50,000 samples, cleaned transcripts, reduced noise and extracted acoustic features.',
     method:
-      'I used a DeepSpeech 2 architecture with convolutional layers and recurrent GRU and LSTM layers. The goal was to turn a changing sequence of sound features into Arabic text.',
+      'I trained a 26.6M-parameter DeepSpeech 2 model from scratch in TensorFlow and Keras using convolutional layers and GRUs.',
     action: 'Discuss Arabic transcription',
   },
   {
     slug: 'hadith-ai',
     service: 'ai-assistants',
-    label: 'Hadith Retrieval Assistant',
-    title: 'Hadith Retrieval Assistant with RAG',
+    label: 'Arabic Hadith Assistant',
+    title: 'Arabic Hadith Assistant with RAG',
     description:
-      'Mohamed Atwan led the development of a chatbot that uses semantic search to find authenticated hadiths and explain them with a fine-tuned Qwen model.',
+      'Mohamed Atwan led a team of seven to build an Arabic Hadith Assistant with semantic search, source passages and Qwen2.5 fine-tuning experiments.',
     context: 'Graduation project · 2024–2025',
     question: 'How do you find a passage when you only remember its meaning?',
     problem:
-      'A reader may know the subject of a hadith without knowing its exact wording. Our assistant retrieves relevant hadiths from a curated collection and provides explanations and practical lessons.',
+      'A reader may know the subject of a hadith without knowing its exact wording. Our demo displayed source passages alongside the answers.',
     approach:
-      'I prepared a dataset of authenticated hadiths and optimized embeddings for semantic search. I built the retrieval pipeline with LangChain and Qdrant to supply relevant passages to the language model.',
+      'I prepared Arabic texts from Sahih al-Bukhari and Sahih Muslim and oversaw embedding fine-tuning. We used GATE-AraBERT, LangChain and ChromaDB for retrieval.',
     method:
-      'For the generation step, I fine-tuned Qwen 2.5 1.5B with LoRA. This approach combines retrieval-augmented generation (RAG) with a model adapted to the task of explaining the retrieved material.',
+      'I supervised LoRA and QLoRA experiments comparing Qwen2.5 0.5B and 1.5B. One supervised run in LLaMA-Factory used 24,160 examples. The project earned an Excellent grade.',
     action: 'Discuss a retrieval assistant',
   },
 ]
@@ -113,11 +113,11 @@ const serviceItems = services.map((s) => {
     : '<a href="/#experience">Huawei Cloud experience</a>'
   const examples: Record<string, string> = {
     'arabic-speech':
-      'I led the team that placed fifth at MTC-AIC2. Our system processed speech from films and street conversations.',
+      'I led a team of four to fifth place out of 120 teams at MTC-AIC2. We trained on noisy dialogue from Egyptian films and television.',
     'ai-assistants':
-      'For my graduation project, I led a team building a chatbot that finds authenticated hadiths by meaning and explains the passages it retrieves.',
+      'For my graduation project, I led a seven-person team building a Hadith assistant that showed the passages behind each answer.',
     'cloud-ai':
-      'At Huawei Cloud, I work with enterprise customers in Egypt to turn technical requirements into cloud designs for language models and machine learning.',
+      'At Huawei Cloud, I tested MaaS against the Anthropic API inside a customer’s AI agent. The month-long proof of concept processed about 450 million tokens and helped secure a contract.',
   }
   const example = examples[s.id]
   return `<article id="${s.id}"><h2>${escape(s.title)}</h2><p>${escape(s.description)}</p><p>${escape(example)}</p><div class="links"><a class="primary" href="/#services/${s.id}">Discuss this service</a>${proof}</div>${related(s.id)}</article>`
@@ -179,9 +179,9 @@ export const pages = [
   }),
   page(
     '/services/',
-    'AI engineering services',
-    'I’m Mohamed Atwan, an AI engineer in New Cairo, Egypt. I build retrieval assistants, Arabic speech recognition systems and cloud AI proofs of concept.',
-    'Mohamed Atwan · AI & NLP',
+    'AI and cloud architecture services',
+    'I’m Mohamed Atwan, an AI & Cloud Solution Architect in Cairo, Egypt. I design cloud infrastructure, test AI services and build Arabic language and speech applications.',
+    'Mohamed Atwan · AI & Cloud',
     serviceItems.join(''),
     {
       '@type': 'CollectionPage',

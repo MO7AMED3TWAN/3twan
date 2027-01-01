@@ -6,20 +6,14 @@ import './Work.css'
 
 const designs = {
   'hadith-ai': {
-    title:'Hadith', emphasis:'Retrieval Assistant', Icon:GraduationCap, Art:Manuscript,
+    title:'Arabic', emphasis:'Hadith Assistant', Icon:GraduationCap, Art:Manuscript,
     label:'Graduation project', period:'Sep 2024 – Jun 2025', Demo:Reader,
-    summary:'Find authenticated hadiths by meaning and explore their explanations and practical lessons.',
-    story:'I led the team building a chatbot that pairs semantic search with a fine-tuned language model. My work spanned dataset preparation, retrieval and generation.',
-    stack:['LangChain','Qdrant','Qwen 2.5','Python','Hugging Face','PEFT · LoRA'],
-    source:'https://github.com/MO7AMED3TWAN/Protofolio/tree/main/Graduation%20Project%20',
+    summary:projects[0].summary, story:projects[0].description, stack:projects[0].technologies, source:projects[0].github,
   },
   'arabic-asr': {
     title:'Arabic', emphasis:'Speech Recognition', Icon:Award, Art:Soundscape,
     label:'5th place · MTC-AIC2', period:'May – Sep 2024', Demo:Studio,
-    summary:'Transcribe Modern Standard Arabic and Egyptian speech in noisy street conversations and films.',
-    story:'I led the team that placed fifth at MTC-AIC2. I built a pipeline to reduce noise, remove silence and extract speech features for a DeepSpeech 2 model that combines CNNs with GRU and LSTM layers.',
-    stack:['DeepSpeech 2','CNN','GRU','LSTM','MFCC','Spectrograms'],
-    source:projects.find(p=>p.slug==='arabic-asr')!.github,
+    summary:projects[1].summary, story:projects[1].description+' I cleaned the transcripts, reduced noise and extracted acoustic features.', stack:projects[1].technologies, source:projects[1].github,
   },
 }
 function Cover({id}:{id:keyof typeof designs}) {

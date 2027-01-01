@@ -83,7 +83,7 @@ function Portrait() {
         </svg>
       </div>
       <figcaption>
-        <MapPin /> New Cairo, Egypt
+        <MapPin /> {profile.location} · {profile.mobility}
       </figcaption>
     </figure>
   )
@@ -116,23 +116,20 @@ export default function About() {
         <Portrait />
         <div className="profileMain">
           <div className="profession">
-            Applied AI <Sparkle fill="currentColor" /> Language &amp; speech
+            Generative AI <Sparkle fill="currentColor" /> Arabic NLP &amp;
+            speech
           </div>
           <h3>
             Mohamed <em>Atwan</em>
           </h3>
-          <p className="profileRole">AI engineer specializing in Arabic NLP</p>
+          <p className="profileRole">{profile.title}</p>
           <div className="currentJob">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={paths.huawei} />
             </svg>
             {experience[0].role} at Huawei Cloud
           </div>
-          <p className="personalNote">
-            I build Arabic speech recognition systems and chatbots that retrieve
-            answers from source texts. For enterprise clients in Egypt, I design
-            AI prototypes and the cloud infrastructure to run them.
-          </p>
+          <p className="personalNote">{profile.achievements[0]}</p>
           <div className="profileActions">
             <a
               className="pill"
@@ -184,19 +181,9 @@ export default function About() {
               <h4>
                 From language models to <em>cloud architecture</em>
               </h4>
-              <p>
-                For my graduation project, I led a team building a Hadith
-                chatbot. We curated authenticated texts, fine-tuned Qwen 2.5 and
-                paired it with semantic search so the chatbot could retrieve
-                relevant passages and explain them.
-              </p>
-              <p>
-                At Huawei Cloud, I started by fine-tuning language models and
-                automating deployment. I then led proofs of concept for
-                customers across North Africa. That experience now helps me
-                connect what a customer needs with how a model will run in
-                production.
-              </p>
+              {profile.bio.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
             </div>
             <aside>
               <h4>Background</h4>
@@ -209,14 +196,16 @@ export default function About() {
                 </dd>
                 <dt>Teaching</dt>
                 <dd>
-                  I taught AI and deep learning at Shabab Mobtakeron and
-                  supervised graduation projects.
+                  I delivered 600+ hours of HCIA-AI instruction to 500+ students
+                  and supervised 10 graduation projects.
                 </dd>
                 <dt>Community</dt>
                 <dd>
-                  As a Huawei Cloud Developer Group organizer, I helped run
-                  university workshops and hackathons.
+                  I founded a Huawei Cloud Developer Group and grew it to over
+                  1,000 members.
                 </dd>
+                <dt>Languages</dt>
+                <dd>{profile.languages}</dd>
               </dl>
             </aside>
           </section>
@@ -231,8 +220,8 @@ export default function About() {
             </strong>
             <h5>MTC-AIC2 · Speech recognition</h5>
             <p>
-              I led a team building speech recognition for formal Arabic and
-              Egyptian dialects in noisy films and street recordings.
+              My four-person team placed fifth out of 120 teams. We trained on
+              about 80 hours of dialogue from Egyptian films and TV series.
             </p>
           </div>
           <div>
@@ -241,8 +230,9 @@ export default function About() {
             </strong>
             <h5>Huawei Spark Infinity · North Africa</h5>
             <p>
-              I led a team that developed an AI solution for supply chains in
-              the 2024 competition.
+              I led a team of four pitching a demand forecasting and inventory
+              monitoring concept. We reached the top eight out of about 80
+              entries.
             </p>
           </div>
           <div>
@@ -255,6 +245,11 @@ export default function About() {
               Architect in December 2026.
             </p>
           </div>
+        </div>
+        <div className="links">
+          <a className="pill" href="#certificates">
+            View credentials <ArrowUpRight />
+          </a>
         </div>
       </section>
       <section className="focusAreas">
@@ -273,9 +268,9 @@ export default function About() {
             </dd>
           </div>
           <div>
-            <dt>Cloud engineering</dt>
+            <dt>Cloud architecture</dt>
             <dd>
-              Enterprise proofs of concept, infrastructure design and MLOps
+              Proofs of concept, infrastructure sizing and cost comparisons
             </dd>
           </div>
         </dl>
