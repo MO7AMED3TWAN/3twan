@@ -455,3 +455,34 @@
     opacity: 1;
   }
 }
+.atChat:has(.atUnavailable) {
+  height: auto;
+}
+.atUnavailable {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 5vw, 30px);
+  overflow: auto;
+}
+.atUnavailable strong {
+  font-size: 20px;
+  line-height: 1.55;
+}
+.atUnavailable p {
+  margin: 8px 0 0;
+  color: var(--soft);
+  line-height: 1.75;
+}
+.atDock .atUnavailable a {
+  justify-content: center;
+  padding: 12px 18px;
+  border: 1px solid var(--jade);
+  border-radius: 28px;
+  color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 8%, transparent);
+  text-decoration: none;
+  font-weight: 700;
+}
+.atDock .atUnavailable a:hover {
+  background: color-mix(in srgb, var(--jade) 16%, transparent);
+}

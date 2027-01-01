@@ -1,42 +1,60 @@
 import { apiKey, gemini } from './gemini.js'
-import { instructions, vettedReply } from './knowledge.js'
+import { instructions, validationIssue } from './knowledge.js'
 import { speechPayload } from './speech.js'
 import { languageOf } from '../src/conversation.js'
 
 // Explicit production smoke only. All inputs are synthetic. No visitor data.
 export async function checkAtwan() {
   if (!apiKey) return console.warn('atwan.check KEY_MISSING')
-  const question = 'دورك الحالي في هواوي كلاود إيه؟'
-  const result = await gemini(
-    'chat',
-    {
-      input: [
-        { type: 'text', text: JSON.stringify({ history: [], question }) },
-      ],
-      system_instruction: instructions(question, 'ar'),
-      generation_config: { max_output_tokens: 500 },
-    },
-    'build',
-  ).catch(() => null)
-  if (result?.answer) {
-    const actual = vettedReply(
+  const exchanges: string[] = []
+  let topic = ''
+  for (const question of [
+    'انت مين',
+    'بتشتغل اي يعني',
+    'Can you give me a practical example?',
+  ]) {
+    const result = await gemini(
+      'chat',
+      {
+        input: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              history: exchanges,
+              topic,
+              question,
+              voiceRequested: false,
+              offeredContact: false,
+            }),
+          },
+        ],
+        system_instruction: instructions(question, languageOf(question)),
+        generation_config: { max_output_tokens: 500 },
+      },
+      'build',
+    ).catch(() => null)
+    if (!result?.answer) break
+    const issue = validationIssue(
       question,
       {
         answer: result.answer,
         target: result.target,
         evidence: result.evidence,
       },
-      false,
+      exchanges.map((t) => t.split(' → ')[1]),
     )
     console.log(
-      'atwan.check role',
+      'atwan.check synthetic',
       JSON.stringify({
+        lang: languageOf(question),
+        issue,
         route: result.target,
-        kept: actual.answer.startsWith(result.answer.replace(/[.! ]+$/, '')),
-        employer: /Huawei|هواوي|هواوى/i.test(actual.answer),
-        proofLength: result.evidence.length,
+        reply: result.answer.slice(0, 200),
       }),
     )
+    if (issue) break
+    topic = result.target
+    exchanges.push(question + ' → ' + result.answer)
   }
   if (!process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[live-client]')) return
   // Requests hit the currently serving production deployment, before promotion.

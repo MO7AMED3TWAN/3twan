@@ -24,7 +24,7 @@ import {
 import { profile } from './profile'
 import './Guide.css'
 import { record } from './agentAudio'
-import { lookup, languageOf, isBusiness } from './conversation'
+import { languageOf } from './conversation'
 
 interface Dictation {
   lang: string
@@ -46,7 +46,6 @@ export type Turn = {
   answer: string
   target: string
   arabic: boolean
-  cloud?: boolean
   id: number
 }
 type ChatProps = {
@@ -104,7 +103,13 @@ export default function Guide({
   onChange,
 }: ChatProps) {
   const [host] = useState(() => document.createElement('div'))
-  const [calling, setCalling] = useState(callRequested)
+  const [calling, setCalling] = useState(() => {
+    try {
+      return callRequested && sessionStorage.getItem('atwan.call') === '1'
+    } catch {
+      return false
+    }
+  })
   const [checked, setChecked] = useState(false)
   const [next, setNext] = useState(false)
   const serial = useRef(0)
@@ -148,9 +153,8 @@ export default function Guide({
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
-  const [regional, setRegional] = useState(false)
   const [available, setAvailable] = useState(false)
-  const [approved, setApproved] = useState(false)
+  const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [spoken, setSpoken] = useState(true)
@@ -174,7 +178,8 @@ export default function Guide({
 
   const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
-  const online = available && approved && !until
+  const online = available && !until
+  const offline = checked && !online
   const voiceReady = online && spoken && !voiceUntil
   const activeMic = online && canRecord
   const shared = useRef<HTMLAudioElement | null>(null)
@@ -240,6 +245,11 @@ export default function Guide({
     setListening(false)
   }
   function endCall() {
+    try {
+      sessionStorage.removeItem('atwan.call')
+    } catch {
+      /* optional */
+    }
     setCalling(false)
     cancelMic()
     stop()
@@ -276,7 +286,8 @@ export default function Guide({
           const retry = Date.now() + data.voiceRetry * 1000
           setVoiceUntil((previous) => Math.max(previous, retry))
         }
-        setRegional(data.regional === true)
+        if (data.enabled && audible.current && !document.hidden && !retry)
+          speak()
         if (!data.enabled && !data.regional)
           retry = window.setTimeout(check, 60000)
       } catch {
@@ -287,13 +298,9 @@ export default function Guide({
       }
     }
     void check()
-    const timer = window.setTimeout(() => {
-      if (audible.current) speak()
-    }, 0)
     return () => {
       controller.abort()
       clearTimeout(retry)
-      clearTimeout(timer)
       stop()
       request.current?.abort()
       request.current = null
@@ -341,7 +348,7 @@ export default function Guide({
   }, [turns, pending, mini, viewport, inPanel])
   async function ask(raw: string, audio?: string) {
     const input = raw.trim()
-    if ((!input && !audio) || request.current) return
+    if (!online || (!input && !audio) || request.current) return
     cancelMic()
     stop()
     setWarning('')
@@ -350,38 +357,20 @@ export default function Guide({
     setDetails(false)
     if (input) language.current = languageOf(input)
     const offeredContact = turns.some((t) => t.target === 'contact')
-    function add(q: string, answer: string, target: string, cloud: boolean) {
+    function add(q: string, answer: string, target: string) {
       language.current = languageOf(q)
       const arabic = language.current === 'ar'
       const id = ++serial.current
-      setTurns([
-        ...turns.slice(-19),
-        { input: q, answer, target, arabic, cloud, id },
-      ])
+      setTurns([...turns.slice(-19), { input: q, answer, target, arabic, id }])
 
       setPending('')
     }
-    function fallback() {
-      if (!input) return
-      const reply = lookup(
-        input,
-        language.current === 'ar',
-        !offeredContact && turns.slice(-3).some((t) => isBusiness(t.input)),
-        {
-          previousAnswers: turns.slice(-3).map((t) => t.answer),
-          recent: turns.slice(-3).map((t) => t.input),
-          offered: offeredContact,
-        },
-      )
-      add(input, reply.answer, reply.target, false)
-      setCalling(false)
-    }
-    if (!online) return fallback()
+    setOfflineLanguage(language.current || 'ar')
     const wantsVoice = audible.current && !voiceUntil
     const controller = new AbortController()
     request.current = controller
     setPending(input || 'Voice message')
-    const timeout = setTimeout(() => controller.abort(), 30000)
+    const timeout = setTimeout(() => controller.abort(), 42000)
     let answered = false,
       voiceReceived = false
     try {
@@ -395,10 +384,8 @@ export default function Guide({
           consent: true,
           voice: wantsVoice,
           offeredContact,
-          history: turns
-            .filter((t) => t.cloud)
-            .slice(-3)
-            .map((t) => t.input + ' → ' + t.answer),
+          topic: turns[turns.length - 1]?.target,
+          history: turns.slice(-3).map((t) => t.input + ' → ' + t.answer),
         }),
       })
       const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader()
@@ -414,30 +401,25 @@ export default function Guide({
           const part = JSON.parse(line)
           if (part.error) {
             setCalling(false)
-            if (answered)
+            if (answered) {
               setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
-            if (!answered && part.error !== 'UNCLEAR')
-              setUntil(Date.now() + (part.retryAfter || 10) * 1000)
-            const note =
-              part.error === 'LIMIT'
-                ? 'Limit reached. Retry in ' + part.retryAfter + 's.'
-                : part.error === 'UNCLEAR'
-                  ? 'I couldn’t hear that.'
-                  : 'Gemini unavailable.'
-            setWarning(
-              (answered
-                ? 'Voice unavailable. Answer shown in chat.'
-                : note +
-                  (audio
-                    ? ' Please type your question.'
-                    : ' Using profile search.')) +
-                (part.id ? ' · ' + part.id : ''),
-            )
-            if (!answered) fallback()
+            } else if (part.error === 'UNCLEAR') {
+              setWarning(
+                'I couldn’t hear that. Try the mic again or type your question.',
+              )
+            } else if (part.error === 'UNVERIFIED') {
+              setQuery(input)
+              setWarning(
+                'I couldn’t verify the answer. Could you rephrase your question?',
+              )
+            } else {
+              setQuery(input)
+              setUntil(Date.now() + (part.retryAfter || 15) * 1000)
+            }
             return
           }
           if (part.answer && !answered) {
-            add(input || part.transcript, part.answer, part.target, true)
+            add(input || part.transcript, part.answer, part.target)
             answered = true
             setLoadingVoice(wantsVoice && audible.current)
           }
@@ -455,14 +437,7 @@ export default function Guide({
       setCalling(false)
       if (answered) setVoiceUntil(Date.now() + 12000)
       else setUntil(Date.now() + 10000)
-      setWarning(
-        answered
-          ? 'Audio unavailable. Answer shown in chat.'
-          : audio
-            ? 'Voice unavailable. Please type your question.'
-            : 'Connection unavailable. Using profile search.',
-      )
-      if (!answered) fallback()
+      if (!answered) setQuery(input)
     } finally {
       clearTimeout(timeout)
       if (request.current === controller) {
@@ -501,8 +476,7 @@ export default function Guide({
       pending ||
       loadingVoice ||
       listening ||
-      until ||
-      (available && !approved)
+      until
     )
       return
     const delay = window.setTimeout(() => autoListen(), 170)
@@ -518,7 +492,6 @@ export default function Guide({
     loadingVoice,
     listening,
     available,
-    approved,
     until,
   ])
   function dictate() {
@@ -588,19 +561,15 @@ export default function Guide({
         second: '2-digit',
       })
     : ''
-  const mode = !spoken
-    ? 'Voice off'
-    : !checked
-      ? 'Connecting'
-      : regional
-        ? 'Text only'
+  const mode = !checked
+    ? 'Connecting'
+    : offline
+      ? 'Unavailable'
+      : !spoken
+        ? 'Voice off'
         : voiceUntil
-          ? 'Text only'
-          : !available || until
-            ? 'Text · Retrying'
-            : !approved
-              ? 'Enable Gemini'
-              : 'Voice ready'
+          ? 'Gemini · Text'
+          : 'Gemini · Voice'
   const state = blocked
     ? 'Tap to play'
     : listening
@@ -653,7 +622,14 @@ export default function Guide({
       aria-label={listening ? 'Finish recording' : 'Speak'}
       disabled={busy}
       onClick={() => {
-        if (!listening && spoken) setCalling(true)
+        if (!listening && spoken) {
+          setCalling(true)
+          try {
+            sessionStorage.setItem('atwan.call', '1')
+          } catch {
+            /* optional */
+          }
+        }
         dictate()
       }}
     >
@@ -696,7 +672,7 @@ export default function Guide({
       </button>
       {listening && transport}
       {hangup}
-      {mute}
+      {online && mute}
     </div>
   )
   return createPortal(
@@ -734,7 +710,7 @@ export default function Guide({
                 {state}
               </span>
             </div>
-            {mute}
+            {online && mute}
             <button
               className="atIcon"
               aria-label="Minimize chat"
@@ -756,225 +732,219 @@ export default function Guide({
               <X />
             </button>
           </div>
-          <div
-            className="atThread"
-            role="log"
-            aria-label="Conversation"
-            ref={thread}
-          >
-            <div className="atHello" lang="ar" dir="rtl">
-              <strong>{welcome[0]}</strong>
-              <p>{welcome[1]}</p>
-              <b>{welcome[2]}</b>
+          {offline ? (
+            <div className="atUnavailable" role="status">
+              <div
+                lang={offlineLanguage}
+                dir={offlineLanguage === 'ar' ? 'rtl' : 'ltr'}
+              >
+                <strong>
+                  {offlineLanguage === 'ar'
+                    ? 'مساعد محمد مش متاح دلوقتي.'
+                    : 'The assistant is unavailable right now.'}
+                </strong>
+                <p>
+                  {offlineLanguage === 'ar'
+                    ? 'تقدر تتعرّف على شغل محمد وتتواصل معاه مباشرة من صفحة النبذة الشخصية.'
+                    : 'Learn more about Mohamed’s work and contact him directly from his profile.'}
+                </p>
+              </div>
+              <a
+                href="#about"
+                onClick={() => {
+                  endCall()
+                  setSeen(serial.current)
+                  onChange('mini')
+                }}
+              >
+                About Mohamed <ArrowUpRight />
+              </a>
             </div>
-            {turns.map(({ input, answer, arabic, target, id }, i) => (
-              <div key={id} className="atPair">
-                <p className="atQuestion" dir="auto">
-                  {input}
-                </p>
-                <p
-                  className="atReply"
-                  dir={arabic ? 'rtl' : 'ltr'}
-                  lang={arabic ? 'ar' : 'en'}
-                >
-                  {i === turns.length - 1 && id > seen ? (
-                    <Reveal text={answer} />
-                  ) : (
-                    answer
-                  )}
-                </p>
-                {target === 'contact' ? (
-                  <div className="atContact" dir="ltr">
-                    <a href={profile.whatsapp} target="_blank" rel="noreferrer">
-                      WhatsApp · {profile.phone}
-                      <ArrowUpRight />
-                    </a>
-                    <a href={'mailto:' + profile.email}>
-                      {profile.email}
-                      <ArrowUpRight />
-                    </a>
-                  </div>
-                ) : (
-                  target && (
-                    <a
-                      href={target === 'cv' ? profile.resume : '#' + target}
-                      target={target === 'cv' ? '_blank' : undefined}
-                      rel="noreferrer"
-                      onClick={() => {
-                        setSeen(serial.current)
-                        onChange('mini')
-                      }}
+          ) : !checked ? (
+            <div className="atUnavailable" role="status">
+              Connecting to Gemini…
+            </div>
+          ) : (
+            <>
+              <div
+                className="atThread"
+                role="log"
+                aria-label="Conversation"
+                ref={thread}
+              >
+                <div className="atHello" lang="ar" dir="rtl">
+                  <strong>{welcome[0]}</strong>
+                  <p>{welcome[1]}</p>
+                  <b>{welcome[2]}</b>
+                </div>
+                {turns.map(({ input, answer, arabic, target, id }, i) => (
+                  <div key={id} className="atPair">
+                    <p className="atQuestion" dir="auto">
+                      {input}
+                    </p>
+                    <p
+                      className="atReply"
+                      dir={arabic ? 'rtl' : 'ltr'}
+                      lang={arabic ? 'ar' : 'en'}
                     >
-                      {target === 'cv'
-                        ? 'View CV'
-                        : labels[target.split('/')[0]] || 'Explore'}
-                      <ArrowUpRight />
-                    </a>
-                  )
+                      {i === turns.length - 1 && id > seen ? (
+                        <Reveal text={answer} />
+                      ) : (
+                        answer
+                      )}
+                    </p>
+                    {target === 'contact' ? (
+                      <div className="atContact" dir="ltr">
+                        <a
+                          href={profile.whatsapp}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          WhatsApp · {profile.phone}
+                          <ArrowUpRight />
+                        </a>
+                        <a href={'mailto:' + profile.email}>
+                          {profile.email}
+                          <ArrowUpRight />
+                        </a>
+                      </div>
+                    ) : (
+                      target && (
+                        <a
+                          href={target === 'cv' ? profile.resume : '#' + target}
+                          target={target === 'cv' ? '_blank' : undefined}
+                          rel="noreferrer"
+                          onClick={() => {
+                            setSeen(serial.current)
+                            onChange('mini')
+                          }}
+                        >
+                          {target === 'cv'
+                            ? 'View CV'
+                            : labels[target.split('/')[0]] || 'Explore'}
+                          <ArrowUpRight />
+                        </a>
+                      )
+                    )}
+                  </div>
+                ))}
+                {pending && (
+                  <div className="atPair">
+                    <p className="atQuestion" dir="auto">
+                      {pending}
+                    </p>
+                    <span className="atTyping">{status} Thinking…</span>
+                  </div>
                 )}
               </div>
-            ))}
-            {pending && (
-              <div className="atPair">
-                <p className="atQuestion" dir="auto">
-                  {pending}
-                </p>
-                <span className="atTyping">{status} Thinking…</span>
-              </div>
-            )}
-          </div>
-          {calling &&
-            checked &&
-            voiceReady &&
-            !blocked &&
-            (activeMic || recognition) && (
-              <div className="atCall">
-                <span>
-                  {listening
-                    ? 'Listening · Speak now'
-                    : pending || loadingVoice
-                      ? 'Call active'
-                      : 'Mic opens after playback'}
-                  {!activeMic && ' · Browser dictation'}
-                </span>
-                {hangup}
-              </div>
-            )}
-          {available && !approved && (
-            <label className="atConsent">
-              <input
-                type="checkbox"
-                onChange={() => {
-                  cancelMic()
-                  setApproved(true)
-                  if (audible.current && !query && !turns.length)
-                    setCalling(true)
-                  if (
-                    !player.current &&
-                    !turns.length &&
-                    audible.current &&
-                    !query
-                  )
-                    setNext(true)
-                  setWarning('')
-                }}
-              />
-              <span>
-                Enable Gemini · I’m 18+ and agree to send text and voice to
-                Google for processing and possible model improvement. In voice
-                mode, the mic opens after each reply.
-              </span>
-            </label>
-          )}
-          {details && (
-            <div className="atInfo">
-              <p>
-                {online
-                  ? 'Gemini uses the last three exchanges. Avoid sharing private details.'
-                  : regional
-                    ? 'Gemini is unavailable in this region. Answers come from a local profile search.'
-                    : 'Local profile search is active.'}{' '}
-                {!activeMic &&
-                  recognition &&
-                  'Your browser may process voice online.'}
-              </p>
-              {approved && (
+              {calling &&
+                checked &&
+                voiceReady &&
+                !blocked &&
+                (activeMic || recognition) && (
+                  <div className="atCall">
+                    <span>
+                      {listening
+                        ? 'Listening · Speak now'
+                        : pending || loadingVoice
+                          ? 'Call active'
+                          : 'Mic opens after playback'}
+                      {!activeMic && ' · Browser dictation'}
+                    </span>
+                    {hangup}
+                  </div>
+                )}
+              {(!turns.length || details) && (
+                <div className="atInfo">
+                  18+ · By sending a message or using the mic, you agree to
+                  Google processing your input and possibly using it to improve
+                  Gemini. Avoid personal or confidential information.
+                  {details &&
+                    ' The last three exchanges are included. In a voice call, the mic reopens after each spoken reply.'}
+                </div>
+              )}
+              {blocked && (
                 <button
+                  className="atReplay"
                   onClick={() => {
-                    reset()
-                    setApproved(false)
-                    setDetails(false)
+                    if (player.current) play(player.current)
                   }}
                 >
-                  Use local search
+                  <Volume2 /> Tap to play audio
                 </button>
               )}
-            </div>
-          )}
-          {blocked && (
-            <button
-              className="atReplay"
-              onClick={() => {
-                if (player.current) play(player.current)
-              }}
-            >
-              <Volume2 /> Tap to play audio
-            </button>
-          )}
-          {!!voiceUntil && spoken && available && approved && (
-            <div className="atNotice" role="status">
-              Chat is active. Voice will retry on your next message after{' '}
-              {retryTime} (local time).
-            </div>
-          )}
-          {warning && !voiceUntil && (
-            <div className="atNotice" role="status">
-              {warning}
-            </div>
-          )}
-          <form
-            className="atComposer"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void ask(query)
-            }}
-          >
-            {(activeMic || recognition) && transport}
-            {listening ? (
-              <>
-                <span className="atListening">Listening…</span>
+              {!!voiceUntil && spoken && online && (
+                <div className="atNotice" role="status">
+                  Chat is active. Voice will retry on your next message after{' '}
+                  {retryTime} (local time).
+                </div>
+              )}
+              {warning && (
+                <div className="atNotice" role="status">
+                  {warning}
+                </div>
+              )}
+              <form
+                className="atComposer"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void ask(query)
+                }}
+              >
+                {(activeMic || recognition) && transport}
+                {listening ? (
+                  <>
+                    <span className="atListening">Listening…</span>
+                    <button
+                      type="button"
+                      className="atIcon"
+                      aria-label="Cancel recording"
+                      onClick={endCall}
+                    >
+                      <X />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <input
+                      dir="auto"
+                      aria-label="Question"
+                      placeholder="Message Atwan…"
+                      autoComplete="off"
+                      maxLength={700}
+                      value={query}
+                      onChange={(e) => {
+                        if (e.currentTarget.value) setCalling(false)
+                        setQuery(e.currentTarget.value)
+                      }}
+                    />
+                    <button
+                      className="atIcon atSend"
+                      aria-label="Send question"
+                      disabled={!query.trim() || busy}
+                    >
+                      <ArrowUp />
+                    </button>
+                  </>
+                )}
+              </form>
+              <div className="atFoot">
                 <button
-                  type="button"
-                  className="atIcon"
-                  aria-label="Cancel recording"
-                  onClick={endCall}
+                  aria-expanded={details}
+                  onClick={() => setDetails(!details)}
                 >
-                  <X />
+                  <Info />
+                  About this chat
                 </button>
-              </>
-            ) : (
-              <>
-                <input
-                  dir="auto"
-                  aria-label="Question"
-                  placeholder="Message Atwan…"
-                  autoComplete="off"
-                  maxLength={700}
-                  value={query}
-                  onChange={(e) => {
-                    if (e.currentTarget.value) setCalling(false)
-                    setQuery(e.currentTarget.value)
-                  }}
-                />
-                <button
-                  className="atIcon atSend"
-                  aria-label="Send question"
-                  disabled={!query.trim() || busy}
-                >
-                  <ArrowUp />
-                </button>
-              </>
-            )}
-          </form>
-          <div className="atFoot">
-            <button
-              aria-expanded={details}
-              onClick={() => setDetails(!details)}
-            >
-              <Info />
-              {online
-                ? 'Gemini AI'
-                : approved
-                  ? 'Profile search'
-                  : 'About this chat'}
-            </button>
-            {(turns.length > 0 || pending) && (
-              <button onClick={reset}>
-                <RotateCcw />
-                New chat
-              </button>
-            )}
-          </div>
+                {(turns.length > 0 || pending) && (
+                  <button onClick={reset}>
+                    <RotateCcw />
+                    New chat
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </section>
       )}
     </div>,

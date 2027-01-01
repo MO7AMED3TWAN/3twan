@@ -2,35 +2,9 @@ import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { allowed } from '../server/config.js'
-import { standardReply, isBusiness, languageOf } from '../src/conversation.js'
+import { languageOf } from '../src/conversation.js'
 import { speechPayload } from '../server/speech.js'
-import { instructions, vettedReply } from '../server/knowledge.js'
-
-// Only fixed public replies can enter this bounded, per-instance cache.
-// Never cache visitor recordings, transcripts or free-form generated replies.
-const clips = new Map<string, Promise<{ audio: string }>>()
-function renderVoice(
-  text: string,
-  lang: 'en' | 'ar',
-  id: string,
-  fixed: boolean,
-) {
-  const key = lang + ':' + text
-  const hit = fixed && clips.get(key)
-  if (hit) return hit
-  const job = gemini('voice', speechPayload(text, lang), id).then((clip) => {
-    if (!clip.audio) throw new Failure(502, 'INVALID_AUDIO')
-    return { audio: clip.audio }
-  })
-  if (fixed) {
-    if (clips.size >= 12) clips.delete(clips.keys().next().value!)
-    clips.set(key, job)
-    void job.catch(() => {
-      if (clips.get(key) === job) clips.delete(key)
-    })
-  }
-  return job
-}
+import { instructions, routes, validationIssue } from '../server/knowledge.js'
 
 type Req = IncomingMessage & { body?: unknown }
 export default async function handler(req: Req, res: ServerResponse) {
@@ -67,8 +41,15 @@ export default async function handler(req: Req, res: ServerResponse) {
     return end(413, { error: 'SIZE' })
   const b = req.body
   if (!b || typeof b !== 'object') return end(400, { error: 'INPUT' })
-  const { question, audio, history, voice, consent, offeredContact } =
-    b as Record<string, unknown>
+  const {
+    question,
+    audio,
+    history,
+    voice,
+    consent,
+    offeredContact,
+    topic: lastTopic,
+  } = b as Record<string, unknown>
   if (
     consent !== true ||
     typeof question !== 'string' ||
@@ -87,90 +68,90 @@ export default async function handler(req: Req, res: ServerResponse) {
       !/^UklGR[A-Za-z0-9+/]+=*$/.test(audio))
   )
     return end(400, { error: 'AUDIO' })
-  const input: object[] = [
-    {
-      type: 'text',
-      text: JSON.stringify({
-        history,
-        question: audio
-          ? 'Transcribe and answer the recorded question.'
-          : question,
-      }),
-    },
-  ]
-  if (audio) input.push({ type: 'audio', mime_type: 'audio/wav', data: audio })
+  const topic =
+    history.length && typeof lastTopic === 'string' && routes.has(lastTopic)
+      ? lastTopic
+      : ''
   res.setHeader('Content-Type', 'application/x-ndjson')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   try {
-    const context = {
-      voice: voice === true,
-      previousAnswers: history.map((h) => h.split(' → ')[1] || ''),
-      recent: history.map((h) => h.split(' → ')[0]),
-      offered: offeredContact === true,
-    }
-    const previousLead = context.recent.some(isBusiness)
-    const followUp = previousLead && offeredContact !== true
-    const fixed = audio
-      ? undefined
-      : standardReply(
-          question,
-          languageOf(question) === 'ar',
-          followUp,
-          context,
+    const previous = history.map((h) => h.split(' → ').slice(1).join(' → '))
+    let transcript = ''
+    let correction = ''
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const recorded = !!audio && !transcript
+      const current = question || transcript
+      const input: object[] = [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            history,
+            topic,
+            offeredContact: offeredContact === true,
+            voiceRequested: voice === true,
+            question: recorded
+              ? 'Transcribe and answer the recorded question.'
+              : current,
+          }),
+        },
+      ]
+      if (recorded)
+        input.push({ type: 'audio', mime_type: 'audio/wav', data: audio })
+      const reply = await gemini(
+        'chat',
+        {
+          input,
+          system_instruction:
+            instructions(current, recorded ? undefined : languageOf(current)) +
+            (correction ? '\nRevise your response: ' + correction + '.' : ''),
+          generation_config: { max_output_tokens: 500 },
+        },
+        id,
+      )
+      if (!reply.answer) throw new Failure(502, 'EMPTY')
+      if (recorded) {
+        transcript = reply.transcript?.trim() || ''
+        if (!transcript) return end(422, { error: 'UNCLEAR', id })
+      }
+      correction = validationIssue(
+        question || transcript,
+        {
+          answer: reply.answer,
+          target: reply.target,
+          evidence: reply.evidence,
+        },
+        previous,
+      )
+      if (correction) {
+        console.info(
+          JSON.stringify({
+            event: 'atwan.filter',
+            id,
+            attempt,
+            reason: correction,
+          }),
         )
-    const result = fixed
-      ? undefined
-      : await gemini(
-          'chat',
-          {
-            input,
-            system_instruction: instructions(
-              question,
-              audio ? undefined : languageOf(question),
-            ),
-            generation_config: { max_output_tokens: 500 },
-          },
+        continue
+      }
+      res.write(
+        JSON.stringify({
+          answer: reply.answer,
+          target: reply.target,
+          transcript,
+          id,
+        }) + '\n',
+      )
+      if (voice === true && !res.destroyed) {
+        const clip = await gemini(
+          'voice',
+          speechPayload(reply.answer, languageOf(question || transcript)),
           id,
         )
-    const transcript = audio ? result?.transcript?.trim() || '' : ''
-    if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
-    const current = question || transcript
-    const preset =
-      fixed ||
-      (audio
-        ? standardReply(
-            current,
-            languageOf(current) === 'ar',
-            followUp,
-            context,
-          )
-        : undefined)
-    const reply =
-      preset ||
-      (result?.answer
-        ? vettedReply(
-            current,
-            {
-              answer: result.answer,
-              target: result.target,
-              evidence: result.evidence,
-            },
-            followUp,
-            context,
-          )
-        : null)
-    if (!reply) return end(502, { error: 'UNAVAILABLE', id })
-    res.write(JSON.stringify({ ...reply, transcript, id }) + '\n')
-    if (voice === true && !res.destroyed) {
-      const clip = await renderVoice(
-        reply.answer,
-        languageOf(current),
-        id,
-        !!preset,
-      )
-      res.write(JSON.stringify(clip) + '\n')
+        res.write(JSON.stringify(clip) + '\n')
+      }
+      return res.end()
     }
-    res.end()
+    return end(422, { error: 'UNVERIFIED', id })
   } catch (e) {
     const err = e instanceof Failure ? e : new Failure(502, 'FAILED')
     if (!res.headersSent) {

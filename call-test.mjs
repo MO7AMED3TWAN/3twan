@@ -119,9 +119,8 @@ if (!process.env.CALL_RUNNER) {
         timeout: 22000,
       })
       await p.locator('.actions .primary').click()
-      await p.locator('.atConsent input').waitFor()
+      await p.locator('[aria-label="Speak"]').waitFor()
       await p.waitForTimeout(500)
-      await p.locator('.atConsent input').evaluate((el) => el.click())
       await p.locator('[aria-label="Speak"]').evaluate((el) => el.click())
       await p
         .waitForFunction(
