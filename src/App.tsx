@@ -386,7 +386,7 @@ function App() {
   const openChat = useCallback(() => {
     if (chat === 'closed') {
       // Start inside the visitor's gesture, before the lazy chat module loads.
-      const audio = new Audio('/atwan-eg.mp3')
+      const audio = new Audio('/atwan-eg.mp3?v=architect')
       void audio.play().catch(() => {}) // Guide exposes a manual play button if blocked.
       setIntro(audio)
     }

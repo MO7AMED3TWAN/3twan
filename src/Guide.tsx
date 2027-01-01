@@ -72,9 +72,9 @@ function deviceVoice(language: 'ar' | 'en', egyptianOnly = false) {
   )
 }
 const welcome = [
-  'السلام عليكم، أنا محمد عطوان، مهندس ذكاء اصطناعي.',
-  'في هواوي كلاود بساعد الشركات تصمّم وتختبر حلول الذكاء الاصطناعي. ببني مساعدين يجاوبوا من مستنداتك، وبطوّر أنظمة بتفهم الكلام المصري حتى وسط الدوشة.',
-  'كيف بقدر أساعدك اليوم؟',
+  'السلام عليكم، أنا محمد عطوان، مهندس حلول الذكاء الاصطناعي والكلاود في هواوي كلاود.',
+  'بساعد الشركات تختار الحل المناسب، وبنجرّبه سوا على شغلهم عشان نتأكد من الأداء والتكلفة قبل التنفيذ.',
+  'تحب تعرف أكتر عن مشاريعي، ولا عندك فكرة حابب نتكلم فيها؟',
 ]
 const canRecord =
   typeof MediaRecorder !== 'undefined' &&
@@ -367,7 +367,7 @@ export default function Guide({
     }
     window.addEventListener('online', reconnect)
     void check()
-    const sound = intro ?? new Audio('/atwan-eg.mp3')
+    const sound = intro ?? new Audio('/atwan-eg.mp3?v=architect')
     shared.current = sound
     if (sound.ended) setWelcoming(false)
     else play(sound, true)
