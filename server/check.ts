@@ -6,14 +6,14 @@ import { languageOf } from '../src/conversation.js'
 // Explicit production smoke only. All inputs are synthetic. No visitor data.
 export async function checkAtwan() {
   if (!apiKey) return console.warn('atwan.check KEY_MISSING')
-  const question = 'ما هي وظيفة محمد الحالية؟'
+  const question = 'دورك الحالي في هواوي كلاود إيه؟'
   const result = await gemini(
     'chat',
     {
       input: [
         { type: 'text', text: JSON.stringify({ history: [], question }) },
       ],
-      system_instruction: instructions(''),
+      system_instruction: instructions(question, 'ar'),
       generation_config: { max_output_tokens: 500 },
     },
     'build',
@@ -32,7 +32,7 @@ export async function checkAtwan() {
       'atwan.check role',
       JSON.stringify({
         route: result.target,
-        kept: actual.answer === result.answer,
+        kept: actual.answer.startsWith(result.answer.replace(/[.! ]+$/, '')),
         employer: /Huawei|هواوي|هواوى/i.test(actual.answer),
         proofLength: result.evidence.length,
       }),
@@ -42,6 +42,7 @@ export async function checkAtwan() {
   // Requests hit the currently serving production deployment, before promotion.
   const origin = 'https://www.3twan.com'
   const history: string[] = []
+  let offeredContact = false
   async function visit(q: string, voice: boolean) {
     const lang = languageOf(q)
     let audio
@@ -58,6 +59,7 @@ export async function checkAtwan() {
         audio,
         history: history.slice(-3),
         consent: true,
+        offeredContact,
         voice,
       }),
       signal: AbortSignal.timeout(32000),
@@ -68,7 +70,14 @@ export async function checkAtwan() {
       .map((line) => JSON.parse(line))
     const first = parts[0]
     if (first.answer) history.push(q + ' → ' + first.answer)
+    if (first.target === 'contact') offeredContact = true
     const wav = parts.find((p) => p.audio)?.audio
+    const bytes = Buffer.from(wav || '', 'base64')
+    const offset = bytes.indexOf('data') + 8
+    let peak = 0
+    if (offset >= 8)
+      for (let i = offset; i < bytes.length - 1; i += 2)
+        peak = Math.max(peak, Math.abs(bytes.readInt16LE(i)))
     console.log(
       'atwan.check live',
       JSON.stringify({
@@ -83,15 +92,19 @@ export async function checkAtwan() {
         language: first.answer && languageOf(first.answer) === lang,
         route: first.target,
         reply: first.answer?.slice(0, 160),
-        wav: !!wav && wav.startsWith('UklGR') && wav.length > 12000,
+        wav:
+          !!wav && wav.startsWith('UklGR') && wav.length > 12000 && peak > 100,
       }),
     )
   }
   for (const [q, voice] of [
-    ['أهلاً', false],
+    ['ايه شغلك في هواوي كلاود؟', false],
     ['What services do you offer?', false],
     ['عايز أحول تسجيلات مكالمات لنص', true],
     ['I need a chatbot for PDF documents', true],
+    ['What will it cost?', false],
+    ['هياخد وقت قد إيه؟', false],
+    ['Thanks', false],
   ] as const) {
     await visit(q, voice).catch(() =>
       console.warn('atwan.check client failed', languageOf(q), voice),

@@ -73,7 +73,7 @@ export function standardReply(
   const reply = (target: string, en: string, eg: string) =>
     pair(ar, target, en, eg)
   const { recent, offered } = context
-  const last = normalize(recent.at(-1) || '')
+  const last = normalize(recent[recent.length - 1] || '')
   const similar = last === s
   if (
     /^(?:[٠-٩0-9]+|hundred|مية|مئة|خمسين) (?:hours?|ساع[هة]|مكالم[هة]|calls?|pages?|صفح[هة])/.test(

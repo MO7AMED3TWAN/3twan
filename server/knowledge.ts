@@ -162,7 +162,7 @@ export function vettedReply(
     return lookup(question, ar, false, context)
   if (target === 'contact') return standardReply('contact', ar)!
   // A missing invitation is a presentation issue, not a failed evidence check.
-  const finalClause = answer.split(/[.!؟]\s+/).at(-1) || answer
+  const finalClause = answer.split(/[.!؟]\s+/).pop() || answer
   if (
     /(?:[?؟][.!]*$|\b(?:view|see|check|open|browse|explore|tell me|share|send|take a look|read|pick|choose|try|let.s|visit|look at|discover|learn more|find out|reach out)\b|شوف|بص |افتح|جرب|قول|احكي|ابعت|اختار|اقر|شارك|راجع|اتفرج|تقدر|ممكن|اطلع|اتعرف|تحب|زور|استكشف|خلينا)/i.test(
       finalClause,
