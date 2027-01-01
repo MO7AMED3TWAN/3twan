@@ -9,6 +9,7 @@ if (!process.env.CALL_RUNNER) {
   try {
     const env = {
       PATH: process.env.PATH,
+      VERCEL: process.env.VERCEL,
       HOME: dir,
       TMPDIR: dir,
       CALL_RUNNER: '1',
@@ -144,7 +145,7 @@ if (!process.env.CALL_RUNNER) {
       console.log(
         'atwan.call',
         mobile ? 'mobile' : 'desktop',
-        String(e).slice(0, 210),
+        String(e).split('\n').filter(l=>!l.includes('launching>')).join(' ').slice(0, 620),
       )
     } finally {
       await browser?.close()
