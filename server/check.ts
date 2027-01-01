@@ -20,7 +20,11 @@ export async function checkAtwan() {
       'عملت إيه في مشروع التخرج؟',
       'What was your role in that team?',
     ]) {
-      const context = retrieve(question, topic, exchanges.at(-1) || '')
+      const context = retrieve(
+        question,
+        topic,
+        exchanges[exchanges.length - 1] || '',
+      )
       const result = await groq(
         token,
         instructions(question, languageOf(question), context),
@@ -52,7 +56,7 @@ export async function checkAtwan() {
           reply: result.answer.slice(0, 200),
         }),
       )
-      if (issue) break
+      if (issue) continue
       topic = result.target
       exchanges.push(question + ' → ' + result.answer)
     }

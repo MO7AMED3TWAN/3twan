@@ -95,7 +95,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       : ''
     if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
     const current = question || transcript
-    const context = retrieve(current, topic, history.at(-1) || '')
+    const context = retrieve(current, topic, history[history.length - 1] || '')
     const prompt = instructions(current, languageOf(current), context)
     let correction = ''
     for (let attempt = 0; attempt < 2; attempt++) {
