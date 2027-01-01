@@ -122,7 +122,17 @@ export function standardReply(
       'بدأت في هواوي كلاود كمهندس ذكاء اصطناعي في أكتوبر ٢٠٢٥، ودلوقتي بصمّم حلول سحابية وذكاء اصطناعي. شوف مساري بالتواريخ.',
     )
   if (
-    /^(?:ما هي وظيف[هة] محمد الحالي[هة]|بتشتغل ايه دلوقتي|ايه وظيفتك|what is (?:your|mohamed.s) current (?:job|role)|where do you work)$/.test(
+    /^(?:what services do you offer|what are your services|بتقدم ايه|ايه خدماتك|بتقدم خدمات ايه)$/.test(
+      s,
+    )
+  )
+    return reply(
+      'services',
+      'I build document assistants, transcribe Arabic speech and design cloud infrastructure for AI. Which do you need?',
+      'ببني مساعدين للمستندات، وبحوّل الكلام العربي لنص، وبصمّم بنية سحابية للذكاء الاصطناعي. محتاج أنهي خدمة؟',
+    )
+  if (
+    /^(?:ما هي وظيف[هة] محمد الحالي[هة]|بتشتغل ايه دلوقتي|ايه وظيفتك|ايه شغلك في هواوي(?: كلاود)?|what is (?:your|mohamed.s) current (?:job|role)|where do you work)$/.test(
       s,
     )
   )
