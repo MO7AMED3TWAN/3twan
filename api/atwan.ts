@@ -1,10 +1,36 @@
-import { apiKey, gemini, Failure } from '../server/gemini.js'
+import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { allowed } from '../server/config.js'
 import { standardReply, isBusiness, languageOf } from '../src/conversation.js'
 import { speechPayload } from '../server/speech.js'
 import { instructions, vettedReply } from '../server/knowledge.js'
+
+// Only fixed public replies can enter this bounded, per-instance cache.
+// Never cache visitor recordings, transcripts or free-form generated replies.
+const clips = new Map<string, Promise<{ audio: string }>>()
+function renderVoice(
+  text: string,
+  lang: 'en' | 'ar',
+  id: string,
+  fixed: boolean,
+) {
+  const key = lang + ':' + text
+  const hit = fixed && clips.get(key)
+  if (hit) return hit
+  const job = gemini('voice', speechPayload(text, lang), id).then((clip) => {
+    if (!clip.audio) throw new Failure(502, 'INVALID_AUDIO')
+    return { audio: clip.audio }
+  })
+  if (fixed) {
+    if (clips.size >= 12) clips.delete(clips.keys().next().value!)
+    clips.set(key, job)
+    void job.catch(() => {
+      if (clips.get(key) === job) clips.delete(key)
+    })
+  }
+  return job
+}
 
 type Req = IncomingMessage & { body?: unknown }
 export default async function handler(req: Req, res: ServerResponse) {
@@ -18,7 +44,11 @@ export default async function handler(req: Req, res: ServerResponse) {
   const country = String(req.headers['x-vercel-ip-country'] || '')
   const enabled = !!apiKey && allowed(country)
   if (req.method === 'GET')
-    return end(200, { enabled, regional: !allowed(country) })
+    return end(200, {
+      enabled,
+      regional: !allowed(country),
+      voiceRetry: enabled ? voiceRetrySeconds() : 0,
+    })
   if (req.method !== 'POST') return end(405, { error: 'METHOD' })
   if (
     !req.headers.origin ||
@@ -105,8 +135,18 @@ export default async function handler(req: Req, res: ServerResponse) {
     const transcript = audio ? result?.transcript?.trim() || '' : ''
     if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
     const current = question || transcript
-    const reply =
+    const preset =
       fixed ||
+      (audio
+        ? standardReply(
+            current,
+            languageOf(current) === 'ar',
+            followUp,
+            context,
+          )
+        : undefined)
+    const reply =
+      preset ||
       (result?.answer
         ? vettedReply(
             current,
@@ -122,10 +162,11 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (!reply) return end(502, { error: 'UNAVAILABLE', id })
     res.write(JSON.stringify({ ...reply, transcript, id }) + '\n')
     if (voice === true && !res.destroyed) {
-      const clip = await gemini(
-        'voice',
-        speechPayload(reply.answer, languageOf(current)),
+      const clip = await renderVoice(
+        reply.answer,
+        languageOf(current),
         id,
+        !!preset,
       )
       res.write(JSON.stringify(clip) + '\n')
     }

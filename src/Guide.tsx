@@ -156,7 +156,16 @@ export default function Guide({
   const [spoken, setSpoken] = useState(true)
   const [warning, setWarning] = useState('')
   const [blocked, setBlocked] = useState(false)
-  const [voiceUntil, setVoiceUntil] = useState(0)
+  const [voiceUntil, setVoiceUntil] = useState(() => {
+    try {
+      const deadline = Number(sessionStorage.getItem('atwan.voiceRetry'))
+      if (deadline > Date.now() && deadline <= Date.now() + 86400000)
+        return deadline
+    } catch {
+      /* Storage is optional. */
+    }
+    return 0
+  })
   const [until, setUntil] = useState(0)
   const mic = useRef<Dictation | null>(null)
   const recorder = useRef<ReturnType<typeof record> | null>(null)
@@ -263,6 +272,10 @@ export default function Guide({
         if (controller.signal.aborted) return
         setChecked(true)
         setAvailable(data.enabled === true)
+        if (data.voiceRetry > 0) {
+          const retry = Date.now() + data.voiceRetry * 1000
+          setVoiceUntil((previous) => Math.max(previous, retry))
+        }
         setRegional(data.regional === true)
         if (!data.enabled && !data.regional)
           retry = window.setTimeout(check, 60000)
@@ -295,6 +308,13 @@ export default function Guide({
     }
   }, [speak, stop])
   useEffect(() => {
+    try {
+      if (voiceUntil)
+        sessionStorage.setItem('atwan.voiceRetry', String(voiceUntil))
+      else sessionStorage.removeItem('atwan.voiceRetry')
+    } catch {
+      /* Private tabs may disable session storage. */
+    }
     if (!voiceUntil) return
     const timer = setTimeout(
       () => {
@@ -396,8 +416,8 @@ export default function Guide({
             setCalling(false)
             if (answered)
               setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
-            if (!answered && part.retryAfter)
-              setUntil(Date.now() + part.retryAfter * 1000)
+            if (!answered && part.error !== 'UNCLEAR')
+              setUntil(Date.now() + (part.retryAfter || 10) * 1000)
             const note =
               part.error === 'LIMIT'
                 ? 'Limit reached. Retry in ' + part.retryAfter + 's.'
@@ -561,17 +581,26 @@ export default function Guide({
   }
 
   const busy = !!pending || loadingVoice
+  const retryTime = voiceUntil
+    ? new Date(voiceUntil).toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : ''
   const mode = !spoken
     ? 'Voice off'
     : !checked
       ? 'Connecting'
       : regional
         ? 'Text only'
-        : !available || until || voiceUntil
-          ? 'Text · Retrying'
-          : !approved
-            ? 'Enable Gemini'
-            : 'Voice ready'
+        : voiceUntil
+          ? 'Text only'
+          : !available || until
+            ? 'Text · Retrying'
+            : !approved
+              ? 'Enable Gemini'
+              : 'Voice ready'
   const state = blocked
     ? 'Tap to play'
     : listening
@@ -872,7 +901,13 @@ export default function Guide({
               <Volume2 /> Tap to play audio
             </button>
           )}
-          {warning && (
+          {!!voiceUntil && spoken && available && approved && (
+            <div className="atNotice" role="status">
+              Chat is active. Voice will retry on your next message after{' '}
+              {retryTime} (local time).
+            </div>
+          )}
+          {warning && !voiceUntil && (
             <div className="atNotice" role="status">
               {warning}
             </div>

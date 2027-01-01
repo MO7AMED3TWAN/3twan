@@ -11,6 +11,9 @@ type Result = {
   }
 }
 const deadlines = { chat: 0, voice: 0 }
+export function voiceRetrySeconds() {
+  return Math.max(0, Math.ceil((deadlines.voice - Date.now()) / 1000))
+}
 const calls = { chat: [] as number[], voice: [] as number[] }
 export class Failure extends Error {
   status: number
