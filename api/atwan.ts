@@ -1,7 +1,7 @@
 import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { regionBlock } from '../server/config.js'
+import { providers, chatRouter } from '../server/chat.js'
 import { languageOf } from '../src/conversation.js'
 import { speechPayload } from '../server/speech.js'
 import { instructions, routes, validationIssue } from '../server/knowledge.js'
@@ -16,9 +16,9 @@ export default async function handler(req: Req, res: ServerResponse) {
     res.end(JSON.stringify(data))
   }
   const country = String(req.headers['x-vercel-ip-country'] || '')
-  const region = regionBlock(country)
-  const reason = region || (!apiKey ? 'UNAVAILABLE' : null)
-  const enabled = !reason
+  const access = providers(country, req.headers['x-vercel-oidc-token'])
+  const { region, enabled, primary } = access
+  const reason = enabled ? null : region || 'UNAVAILABLE'
   if (reason)
     console.info(
       JSON.stringify({ event: 'atwan.status', id, reason, method: req.method }),
@@ -26,9 +26,11 @@ export default async function handler(req: Req, res: ServerResponse) {
   if (req.method === 'GET')
     return end(200, {
       enabled,
-      regional: !!region,
+      regional: !enabled && !!region,
+      voiceEnabled: primary,
+      fallbackEnabled: !!access.token,
       reason,
-      voiceRetry: enabled ? voiceRetrySeconds() : 0,
+      voiceRetry: primary ? voiceRetrySeconds() : 0,
     })
   if (req.method !== 'POST') return end(405, { error: 'METHOD' })
   if (
@@ -75,6 +77,8 @@ export default async function handler(req: Req, res: ServerResponse) {
       !/^UklGR[A-Za-z0-9+/]+=*$/.test(audio))
   )
     return end(400, { error: 'AUDIO' })
+  if (audio && !primary) return end(422, { error: 'TYPE_INSTEAD', id })
+  const chat = chatRouter(access, id)
   const topic =
     history.length && typeof lastTopic === 'string' && routes.has(lastTopic)
       ? lastTopic
@@ -88,32 +92,19 @@ export default async function handler(req: Req, res: ServerResponse) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const recorded = !!audio && !transcript
       const current = question || transcript
-      const input: object[] = [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            history,
-            topic,
-            offeredContact: offeredContact === true,
-            voiceRequested: voice === true,
-            question: recorded
-              ? 'Transcribe and answer the recorded question.'
-              : current,
-          }),
-        },
-      ]
-      if (recorded)
-        input.push({ type: 'audio', mime_type: 'audio/wav', data: audio })
-      const reply = await gemini(
-        'chat',
-        {
-          input,
-          system_instruction:
-            instructions(current, recorded ? undefined : languageOf(current)) +
-            (correction ? '\nRevise your response: ' + correction + '.' : ''),
-          generation_config: { max_output_tokens: 500 },
-        },
-        id,
+      const reply = await chat(
+        instructions(current, recorded ? undefined : languageOf(current)) +
+          (correction ? '\nRevise your response: ' + correction + '.' : ''),
+        JSON.stringify({
+          history,
+          topic,
+          offeredContact: offeredContact === true,
+          voiceRequested: primary && voice === true,
+          question: recorded
+            ? 'Transcribe and answer the recorded question.'
+            : current,
+        }),
+        recorded ? String(audio) : undefined,
       )
       if (!reply.answer) throw new Failure(502, 'EMPTY')
       if (recorded) {
@@ -148,7 +139,7 @@ export default async function handler(req: Req, res: ServerResponse) {
           id,
         }) + '\n',
       )
-      if (voice === true && !res.destroyed) {
+      if (primary && voice === true && !res.destroyed) {
         try {
           const clip = await gemini(
             'voice',
@@ -175,6 +166,8 @@ export default async function handler(req: Req, res: ServerResponse) {
     return end(422, { error: 'UNVERIFIED', id })
   } catch (e) {
     const err = e instanceof Failure ? e : new Failure(502, 'FAILED')
+    if (err.message === 'TYPE_INSTEAD')
+      return end(422, { error: 'TYPE_INSTEAD', id })
     if (!res.headersSent) {
       res.statusCode = err.status === 429 ? 429 : 502
       if (err.delay) res.setHeader('Retry-After', err.delay)

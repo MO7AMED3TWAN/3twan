@@ -28,6 +28,16 @@ function safeCode(s: string | undefined) {
   return s && /^[A-Z_]{2,64}$/.test(s) ? s : 'UPSTREAM'
 }
 // Best effort per warm instance. Google enforces project-wide quotas.
+export function gemini(
+  kind: 'chat',
+  payload: object,
+  id: string,
+): Promise<ReturnType<typeof parseReply>>
+export function gemini(
+  kind: 'voice',
+  payload: object,
+  id: string,
+): Promise<{ audio: string }>
 export async function gemini(
   kind: 'chat' | 'voice',
   payload: object,
@@ -96,28 +106,7 @@ export async function gemini(
       .join('')
       .trim()
       .replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g, '')
-    let result
-    try {
-      result = JSON.parse(raw)
-    } catch {
-      throw new Failure(502, 'INVALID_JSON')
-    }
-    if (
-      !result ||
-      typeof result.answer !== 'string' ||
-      !result.answer.trim() ||
-      result.answer.length > 900
-    )
-      throw new Failure(502, 'EMPTY_OR_LONG_ANSWER')
-    return {
-      answer: result.answer.trim(),
-      evidence: typeof result.evidence === 'string' ? result.evidence : '',
-      transcript:
-        typeof result.transcript === 'string'
-          ? result.transcript.slice(0, 700)
-          : '',
-      target: routes.has(result.target) ? result.target : '',
-    }
+    return parseReply(raw)
   } catch (e) {
     const error =
       e instanceof Failure
@@ -141,5 +130,30 @@ export async function gemini(
       }),
     )
     throw error
+  }
+}
+
+export function parseReply(raw: string) {
+  let result
+  try {
+    result = JSON.parse(raw)
+  } catch {
+    throw new Failure(502, 'INVALID_JSON')
+  }
+  if (
+    !result ||
+    typeof result.answer !== 'string' ||
+    !result.answer.trim() ||
+    result.answer.length > 900
+  )
+    throw new Failure(502, 'EMPTY_OR_LONG_ANSWER')
+  return {
+    answer: result.answer.trim(),
+    evidence: typeof result.evidence === 'string' ? result.evidence : '',
+    transcript:
+      typeof result.transcript === 'string'
+        ? result.transcript.slice(0, 700)
+        : '',
+    target: routes.has(result.target) ? result.target : '',
   }
 }

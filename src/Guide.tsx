@@ -149,6 +149,8 @@ export default function Guide({
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
   const [reason, setReason] = useState('')
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const [fallbackEnabled, setFallbackEnabled] = useState(false)
   const [available, setAvailable] = useState(false)
   const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
   const [listening, setListening] = useState(false)
@@ -176,8 +178,8 @@ export default function Guide({
   const thread = useRef<HTMLDivElement>(null)
   const online = available && !until
   const offline = checked && !online && !welcoming
-  const voiceReady = online && spoken && !voiceUntil
-  const activeMic = online && canRecord
+  const voiceReady = online && voiceEnabled && spoken && !voiceUntil
+  const activeMic = online && voiceEnabled && canRecord
   const shared = useRef<HTMLAudioElement | null>(null)
   const playback = useRef(0)
   const stop = useCallback(() => {
@@ -287,6 +289,8 @@ export default function Guide({
         const data = await r.json()
         if (controller.signal.aborted) return
         setChecked(true)
+        setVoiceEnabled(data.voiceEnabled !== false)
+        setFallbackEnabled(data.fallbackEnabled === true)
         setAvailable(data.enabled === true)
         setReason(data.reason || (data.regional ? 'UNSUPPORTED_REGION' : ''))
         if (data.voiceRetry > 0) {
@@ -392,7 +396,7 @@ export default function Guide({
       setPending('')
     }
     setOfflineLanguage(language.current || 'ar')
-    const wantsVoice = audible.current && !voiceUntil
+    const wantsVoice = voiceEnabled && audible.current && !voiceUntil
     const controller = new AbortController()
     request.current = controller
     setPending(input || 'Voice message')
@@ -431,6 +435,8 @@ export default function Guide({
             setCalling(false)
             if (answered || part.kind === 'voice') {
               setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
+            } else if (part.error === 'TYPE_INSTEAD') {
+              setWarning('Voice is unavailable. Please type your question.')
             } else if (['UNCLEAR', 'SIZE', 'AUDIO'].includes(part.error)) {
               setWarning(
                 'I couldn’t hear that. Try the mic again or type your question.',
@@ -620,8 +626,8 @@ export default function Guide({
     : offline
       ? 'Unavailable'
       : voiceReady
-        ? 'Gemini · Voice'
-        : 'Gemini · Text'
+        ? 'AI · Voice'
+        : 'AI · Text'
   const state =
     welcoming && !blocked
       ? 'Welcome'
@@ -734,7 +740,7 @@ export default function Guide({
       </button>
       {listening && transport}
       {hangup}
-      {(online || welcoming) && mute}
+      {((online && voiceEnabled) || welcoming) && mute}
     </div>
   )
   return createPortal(
@@ -772,7 +778,7 @@ export default function Guide({
                 {state}
               </span>
             </div>
-            {(online || welcoming) && mute}
+            {((online && voiceEnabled) || welcoming) && mute}
             <button
               className="atIcon"
               aria-label="Minimize chat"
@@ -822,7 +828,7 @@ export default function Guide({
             </div>
           ) : !checked && !welcoming ? (
             <div className="atUnavailable" role="status">
-              Connecting to Gemini…
+              Connecting to Atwan…
             </div>
           ) : (
             <>
@@ -916,11 +922,18 @@ export default function Guide({
                 )}
               {online && (!turns.length || details) && (
                 <div className="atInfo">
-                  18+ · By sending a message or using the mic, you agree to
-                  Google processing your input and possibly using it to improve
-                  Gemini. Avoid personal or confidential information.
+                  18+ · By sending, you agree to processing by{' '}
+                  {voiceEnabled
+                    ? fallbackEnabled
+                      ? 'Google or Vercel AI Gateway and its providers'
+                      : 'Google'
+                    : 'Vercel AI Gateway and its providers'}
+                  . {voiceEnabled && 'Google may use input to improve Gemini. '}
+                  Avoid private information.
+                  {details && ' The last three exchanges are included.'}
                   {details &&
-                    ' The last three exchanges are included. In a voice call, the mic reopens after each spoken reply.'}
+                    voiceEnabled &&
+                    ' In a voice call, the mic reopens after each spoken reply.'}
                 </div>
               )}
               {blocked && (
@@ -954,7 +967,7 @@ export default function Guide({
                       void ask(query)
                     }}
                   >
-                    {(activeMic || recognition) && transport}
+                    {voiceEnabled && (activeMic || recognition) && transport}
                     {listening ? (
                       <>
                         <span className="atListening">Listening…</span>
