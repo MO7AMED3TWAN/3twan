@@ -279,7 +279,12 @@ export default function Guide({
       const reply = lookup(
         input,
         language.current === 'ar',
-        !offeredContact && turns.some((t) => isBusiness(t.input)),
+        !offeredContact && turns.slice(-3).some((t) => isBusiness(t.input)),
+        {
+          previousAnswers: turns.slice(-3).map((t) => t.answer),
+          recent: turns.slice(-3).map((t) => t.input),
+          offered: offeredContact,
+        },
       )
       add(input, reply.answer, reply.target, false)
       setCalling(false)

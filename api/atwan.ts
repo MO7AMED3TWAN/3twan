@@ -72,11 +72,21 @@ export default async function handler(req: Req, res: ServerResponse) {
   res.setHeader('Content-Type', 'application/x-ndjson')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   try {
-    const previousLead = history.some((h) => isBusiness(h.split(' → ')[0]))
+    const context = {
+      previousAnswers: history.map((h) => h.split(' → ')[1] || ''),
+      recent: history.map((h) => h.split(' → ')[0]),
+      offered: offeredContact === true,
+    }
+    const previousLead = context.recent.some(isBusiness)
     const followUp = previousLead && offeredContact !== true
     const fixed = audio
       ? undefined
-      : standardReply(question, languageOf(question) === 'ar', followUp)
+      : standardReply(
+          question,
+          languageOf(question) === 'ar',
+          followUp,
+          context,
+        )
     const result = fixed
       ? undefined
       : await gemini(
@@ -105,6 +115,7 @@ export default async function handler(req: Req, res: ServerResponse) {
               evidence: result.evidence,
             },
             followUp,
+            context,
           )
         : null)
     if (!reply) return end(502, { error: 'UNAVAILABLE', id })

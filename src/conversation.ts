@@ -47,15 +47,92 @@ export const isBusiness = (input: string) =>
     normalize(input),
   )
 
+export type Context = {
+  recent: string[]
+  offered: boolean
+  previousAnswers?: string[]
+}
+const empty: Context = { recent: [], offered: false }
+const cost =
+  /\b(?:price|pricing|costs?|budget|hourly rate|quote|how much(?: is it| for| would| will| do you charge)?$)\b|بكام|تكلف|ميزاني|سعرك|السعر|اسعار|عرض سعر/
+const timing =
+  /\b(?:delivery time|deadline|project timeline|^timeline$|how long (?:will|would|does it take to build|to build)|when can you deliver)\b|وقت التسليم|هياخد (?:وقت|قد)|هتاخد (?:وقت|قد)|المد[هة]|هتسلم|ياخد كام يوم/
+const files =
+  /\bpdfs?\b|بي دي اف|ملفات (?:وورد|اكسل)|word documents|spreadsheets?/
+const recordings = /recordings?|calls?|audio|تسجيل|مكالم|صوت/
+const assistant = /chat\s?bot|\brag\b|documents?|بوت|مستند|ملفات/
+
 // Public contact details are rendered by the client, never copied from model text.
 export function standardReply(
   input: string,
   ar: boolean,
   followUp = false,
+  context: Context = empty,
 ): Reply | undefined {
   const s = normalize(input)
   const reply = (target: string, en: string, eg: string) =>
     pair(ar, target, en, eg)
+  const { recent, offered } = context
+  const last = normalize(recent.at(-1) || '')
+  const similar = last === s
+  if (
+    /^(?:[٠-٩0-9]+|hundred|مية|مئة|خمسين) (?:hours?|ساع[هة]|مكالم[هة]|calls?|pages?|صفح[هة])/.test(
+      s,
+    ) &&
+    recent.some((q) => recordings.test(q) || files.test(q))
+  )
+    return reply(
+      offered ? '' : 'contact',
+      'That helps me size the workload. Send me the desired output format and your target date.',
+      'كده حجم الشغل أوضح. ابعتلي شكل النتيجة المطلوبة وميعاد التسليم المناسب.',
+    )
+  if (/^(?:bye|goodbye|مع السلام[هة])$/.test(s))
+    return reply(
+      '',
+      'Take care! Come back anytime.',
+      'مع السلامة، نورتني! ارجعلي في أي وقت.',
+    )
+  if (
+    /^(?:thank you|thanks|شكرا|تسلم|تمام شكرا|شكرا جدا)$/.test(s) &&
+    (offered || similar)
+  )
+    return reply(
+      '',
+      'You’re welcome! Reach out whenever you’re ready.',
+      'العفو! كلّمني وقت ما تحب.',
+    )
+  if (
+    /\b(?:accuracy|guarantee|guaranteed|error rate|wer)\b|الدق[هة]|دق[هة] كام|تضمن|نسب[هة] الخطا/.test(
+      s,
+    )
+  )
+    return reply(
+      '',
+      'I can’t promise an accuracy figure without testing representative data. What would count as a correct result for you?',
+      'مقدرش أضمن نسبة دقة من غير اختبار على عينة ممثلة للبيانات. إيه معيار النجاح عندك؟',
+    )
+  if (
+    /how (?:much experience|many years of experience)|سنين خبر|خبرتك كام سن|كام سن[هة] خبر/.test(
+      s,
+    )
+  )
+    return reply(
+      'experience',
+      'I started as an AI Engineer at Huawei Cloud in October 2025 and now design cloud and AI solutions. See my full timeline.',
+      'بدأت في هواوي كلاود كمهندس ذكاء اصطناعي في أكتوبر ٢٠٢٥، ودلوقتي بصمّم حلول سحابية وذكاء اصطناعي. شوف مساري بالتواريخ.',
+    )
+  if (
+    /^(?:ما هي وظيف[هة] محمد الحالي[هة]|بتشتغل ايه دلوقتي|ايه وظيفتك|what is (?:your|mohamed.s) current (?:job|role)|where do you work)$/.test(
+      s,
+    )
+  )
+    return reply(
+      'experience',
+      'I work at Huawei Cloud in Egypt as a ' +
+        experience[0].role +
+        '. Explore my role here.',
+      'أنا شغال في هواوي كلاود في مصر كمهندس حلول سحابية وذكاء اصطناعي بمرحلة ما قبل البيع. شوف مسؤولياتي هنا.',
+    )
   if (
     /^(?:السلام عليكم(?: ورحم[هة] الله(?: وبركاته)?)?|وعليكم السلام|صباح (?:الخير|النور)|مساء (?:الخير|النور)|اهل[اي]ن?|اهلا|هاي|مرحبا|هلا|سلام|ازيك|عامل ايه|hello|hi|hey|good (?:morning|evening|afternoon)|how are you)(?: (?:يا )?(?:محمد|عطوان|باشا|mohamed|atwan|there|ازيك|عامل ايه))?$/.test(
       s,
@@ -130,15 +207,82 @@ export function standardReply(
       'You can reach me directly. Send a short message on WhatsApp or email me below.',
       'تقدر تتواصل معايا مباشرة. ابعتلي رسالة على واتساب أو الإيميل من هنا.',
     )
+  const price =
+    cost.test(s) || /how much (?:to |for |would |will |do you charge)/.test(s)
+  const time = timing.test(s)
+  const handoff = offered ? '' : 'contact'
+  if (price && time)
+    return reply(
+      handoff,
+      'Cost and timing depend on scope. Send me the first feature you need and your target date.',
+      'التكلفة والمدة على حسب المطلوب. ابعتلي أهم ميزة وميعاد التسليم اللي يناسبك.',
+    )
+  if (time)
+    return reply(
+      handoff,
+      timing.test(last)
+        ? 'I can’t commit to a date yet. Which feature needs to ship first?'
+        : 'I need to check the integrations before estimating delivery. When do you need the first version?',
+      timing.test(last)
+        ? 'لسه مقدرش ألتزم بميعاد. إيه أهم ميزة لازم نبدأ بيها؟'
+        : 'محتاج أعرف هنربط النظام بإيه قبل ما أحدد المدة. محتاج أول نسخة إمتى؟',
+    )
+  if (price)
+    return reply(
+      handoff,
+      cost.test(last)
+        ? 'I don’t have a fixed quote yet. How many people will use it?'
+        : 'Pricing depends on the workload. Send me the expected monthly usage for an estimate.',
+      cost.test(last)
+        ? 'لسه معنديش سعر ثابت. كام شخص هيستخدم النظام؟'
+        : 'السعر بيتحدد حسب حجم الشغل. ابعتلي حجم الاستخدام المتوقع في الشهر عشان أقدّر التكلفة.',
+    )
   if (
-    /\b(?:price|pricing|cost|budget|how much|hourly rate|quote|delivery time|deadline|timeline|how long (?:will|would|does)|availability|available for)\b|بكام|تكلف|ميزاني|سعرك|السعر|اسعار|عرض سعر|متاح|وقت التسليم|هياخد وقت|هتاخد وقت/.test(
+    /available for (?:work|hire|a project)|when can you start|متاح (?:للشغل|لمشروع)|تبدا امتى/.test(
       s,
     )
   )
     return reply(
-      'contact',
-      'I need the scope before I can confirm cost or timing. Send me the desired outcome and deadline by email or WhatsApp.',
-      'عشان أحدد التكلفة والمدة محتاج أعرف نطاق الشغل. ابعتلي المطلوب وميعاد التسليم على واتساب أو الإيميل.',
+      handoff,
+      'I’ll need to confirm availability directly. Send me your preferred start date.',
+      'محتاج أراجع مواعيدي الأول. ابعتلي تاريخ البداية المناسب ليك.',
+    )
+  if (
+    files.test(s) &&
+    (assistant.test(last) ||
+      assistant.test(s) ||
+      /^(?:pdfs?|بي دي اف)$/.test(s))
+  )
+    return reply(
+      'services/ai-assistants',
+      files.test(last)
+        ? 'Let’s narrow down the search. What’s one question the assistant should answer?'
+        : 'I’d start by checking how to extract the text. Are the files scanned or searchable?',
+      files.test(last)
+        ? 'خلّينا نحدد المطلوب من البحث. اديني مثال لسؤال المساعد محتاج يجاوب عليه.'
+        : 'أول خطوة عندي إني أحدد طريقة استخراج النص. الملفات صور سكان ولا تقدر تبحث جواها؟',
+    )
+  if (files.test(last) && /scanned|searchable|سكان|صور|قابل[هة] للبحث/.test(s))
+    return reply(
+      '',
+      'I’d test text extraction on a few pages first. What question should I try on them?',
+      'هجرّب استخراج النص من كام صفحة الأول. تحب نختبر عليها سؤال إيه؟',
+    )
+  if (
+    (recordings.test(s) || (recordings.test(last) && s.length < 50)) &&
+    /egyptian|مصري|فصح[ىي]|ضوضاء|دوش[هة]|noisy/.test(s) &&
+    !/project|مشروع/.test(s)
+  )
+    return reply(
+      'services/arabic-speech',
+      'I’d test transcription on a sample with typical background noise. How many hours do you record per month?',
+      'هبدأ باختبار التفريغ على عيّنة بنفس مستوى الدوشة عندكم. بتسجّلوا كام ساعة في الشهر؟',
+    )
+  if (/مكالمات|call recordings/.test(s) && !/مشروع|project/.test(s))
+    return reply(
+      'services/arabic-speech',
+      'I can transcribe Arabic calls. What dialect do your callers speak?',
+      'أقدر أحوّل المكالمات العربية لنص. المتكلمين بيتكلموا بأنهي لهجة؟',
     )
   if (
     /^(?:cv|resume|your cv|send (?:me )?(?:your )?cv|سي في|السيرة الذاتية|عايز ال ?cv)$/.test(
@@ -159,8 +303,13 @@ export function unknown(ar: boolean) {
     'معنديش معلومة مؤكدة عن النقطة دي. شوف تفاصيل خبرتي هنا.',
   )
 }
-export function lookup(input: string, ar: boolean, followUp = false): Reply {
-  const direct = standardReply(input, ar, followUp)
+export function lookup(
+  input: string,
+  ar: boolean,
+  followUp = false,
+  context: Context = empty,
+): Reply {
+  const direct = standardReply(input, ar, followUp, context)
   if (direct) return direct
   const s = normalize(input)
   const answers: [RegExp, string, string, string][] = [
@@ -270,7 +419,19 @@ export function lookup(input: string, ar: boolean, followUp = false): Reply {
     ],
   ]
   const hit = answers.find(([test]) => test.test(s))
-  if (hit) return pair(ar, hit[1], hit[2], hit[3])
+  if (hit) {
+    if (
+      context.recent.some((q) => normalize(q) === s) ||
+      context.previousAnswers?.includes(hit[ar ? 3 : 2])
+    )
+      return pair(
+        ar,
+        hit[1],
+        'Which detail would you like to explore further?',
+        'تحب أوضّحلك أنهي نقطة بالتحديد؟',
+      )
+    return pair(ar, hit[1], hit[2], hit[3])
+  }
   const skill = skillGroups
     .flatMap((g) => g.items)
     .find(([name]) => (' ' + s + ' ').includes(' ' + normalize(name) + ' '))
