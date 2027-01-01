@@ -1,6 +1,8 @@
 import { apiKey, gemini } from './gemini.js'
 import { instructions } from './knowledge.js'
-import { config } from './config.js'
+import { speechPayload } from './speech.js'
+import { languageOf } from '../src/conversation.js'
+import { vettedReply } from './knowledge.js'
 
 // Opt-in connectivity test. No visitor data, model text or audio in build logs.
 export async function checkAtwan() {
@@ -19,16 +21,8 @@ export async function checkAtwan() {
       },
       'build',
     )
-  const speech = async (input: string) =>
-    gemini(
-      'voice',
-      {
-        input,
-        response_format: { type: 'audio' },
-        generation_config: { speech_config: [{ voice: config.speaker }] },
-      },
-      'build',
-    )
+  const speech = (input: string) =>
+    gemini('voice', speechPayload(input, languageOf(input)), 'build')
   const typed = await chat([
     { type: 'text', text: JSON.stringify({ history: [], question }) },
   ]).catch(() => null)
@@ -38,9 +32,20 @@ export async function checkAtwan() {
     'employer',
     /Huawei|هواوي|هواوى/i.test(typed?.answer || ''),
   )
-  const spoken = await speech('What services does Mohamed offer?').catch(
-    () => null,
-  )
+  if (typed?.answer)
+    console.log(
+      'atwan.check grounded answer',
+      vettedReply(
+        question,
+        {
+          answer: typed.answer,
+          target: typed.target,
+          evidence: typed.evidence,
+        },
+        false,
+      ).answer === typed.answer,
+    )
+  const spoken = await speech('What services do you offer?').catch(() => null)
   const wav = spoken?.audio
   console.log(
     'atwan.check English WAV',
@@ -49,7 +54,13 @@ export async function checkAtwan() {
   )
   if (wav && typed?.answer) {
     const response = await chat([
-      { type: 'text', text: 'Transcribe and answer the recorded question.' },
+      {
+        type: 'text',
+        text: JSON.stringify({
+          history: ['ازيك → أهلا بيك'],
+          question: 'Transcribe and answer the recorded question.',
+        }),
+      },
       { type: 'audio', mime_type: 'audio/wav', data: wav },
     ]).catch(() => null)
     console.log(

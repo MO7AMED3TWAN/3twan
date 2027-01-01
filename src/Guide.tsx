@@ -21,10 +21,10 @@ import {
   RotateCcw,
   Info,
 } from 'lucide-react'
-import { profile, experience, services } from './portfolio'
+import { profile } from './profile'
 import './Guide.css'
 import { record } from './agentAudio'
-import { skillGroups } from './skillsData'
+import { lookup, languageOf, isBusiness } from './conversation'
 
 interface Dictation {
   lang: string
@@ -41,170 +41,6 @@ type SpeechWindow = Window & {
 const recognition =
   (window as SpeechWindow).SpeechRecognition ??
   (window as SpeechWindow).webkitSpeechRecognition
-// Local fallback. Only navigate to known portfolio sections and slugs.
-function lookup(input: string, ar: boolean) {
-  const words = input.toLowerCase().replace(/[أإآ]/g, 'ا')
-  const t = (en: string, arabic: string) => (ar ? arabic : en)
-  const topics: [RegExp, string, string][] = [
-    [
-      /who are you|your name|what can you do|انت مين|مين انت|اسمك|بتعمل ايه/,
-      '',
-      t(
-        'I’m Atwan, Mohamed’s AI assistant. Ask me about his work, services or projects.',
-        'أنا عطوان، مساعد محمد عطوان الرقمي. أقدر أعرّفك على شغله ومشاريعه بالعربي أو الإنجليزي.',
-      ),
-    ],
-    [
-      /education|university|degree|جامعة|جامعه|دراس|درس/,
-      'about',
-      t(
-        'Mohamed earned a degree in Artificial Intelligence at Kafr Elsheikh University. His graduation project focused on retrieving and explaining authenticated hadiths.',
-        'محمد درس الذكاء الاصطناعي في جامعة كفر الشيخ. مشروع تخرجه كان مساعد لاسترجاع الأحاديث الصحيحة وشرحها.',
-      ),
-    ],
-    [
-      /award|competition|spark|مسابق|انجاز/,
-      'about',
-      t(
-        'Mohamed led teams to fifth place at MTC-AIC2 for Arabic speech recognition and the top eight at Huawei Spark Infinity North Africa for a supply chain solution.',
-        'محمد قاد فريق للمركز الخامس في مسابقة التعرّف على الكلام العربي، وفريق تاني ضمن أفضل ٨ في مسابقة هواوي لشمال أفريقيا بحل لسلاسل الإمداد.',
-      ),
-    ],
-    [
-      /hadith|graduation|تخرج|حديث|احاديث|qwen|\brag\b/,
-      'projects/hadith-ai',
-      t(
-        'For his graduation project, Mohamed led a team building a chatbot that retrieves authenticated hadiths and explains them. They used LangChain and Qdrant for retrieval and fine-tuned Qwen 2.5 for generation.',
-        'محمد قاد فريق مشروع التخرج لبناء مساعد بيسترجع الأحاديث الصحيحة ويشرحها. الفريق استخدم LangChain وQdrant للاسترجاع ودرّب نموذج Qwen 2.5 على توليد الشرح.',
-      ),
-    ],
-    [
-      /speech|recognition|asr|mtc|تفريغ|صوت|كلام|نطق|لهج/,
-      'projects/arabic-asr',
-      t(
-        'How do you transcribe Egyptian and formal Arabic in a noisy room? Mohamed led a team that tackled this with DeepSpeech 2. They placed fifth at MTC-AIC2.',
-        'نظام محمد للتعرف على الفصحى واللهجة المصرية حصل على المركز الخامس في مسابقة MTC-AIC2.',
-      ),
-    ],
-    [
-      /certif|شهاد/,
-      'certificates',
-      t(
-        'Mohamed has six Huawei certifications across AI and cloud services.',
-        'محمد معاه ٦ شهادات من هواوي في الذكاء الاصطناعي والخدمات السحابية، منها HCIP-AI وHCIA-AI.',
-      ),
-    ],
-    [
-      /service|offer|consult|خدمات|خدمة|استشار/,
-      'services',
-      t(
-        services.map((s) => s.title).join(' · '),
-        'محمد بيبني مساعدين بيجاوبوا من مستنداتك، وبيطوّر أنظمة للتعرّف على الكلام العربي، وبيصمّم حلول الذكاء الاصطناعي على الكلاود.',
-      ),
-    ],
-    [
-      /contact|reach|hire|email|call|book|اتصل|تواصل|ايميل|احجز/,
-      'contact',
-      t(
-        'Email Mohamed at ' +
-          profile.email +
-          ' or reach him on WhatsApp at ' +
-          profile.phone +
-          '.',
-        'تقدر تبعت لمحمد على ' +
-          profile.email +
-          ' أو تكلمه على واتساب من صفحة التواصل.',
-      ),
-    ],
-    [
-      /testimonial|recommend|توصي|اراء/,
-      'testimonials',
-      t(
-        'Read four recommendations from mentors and collaborators.',
-        'اقرأ أربع توصيات من مشرفين وزملاء.',
-      ),
-    ],
-    [
-      /blog|article|مقال|مدون/,
-      'blog',
-      t(
-        'Explore articles about NLP, automation and AI agents.',
-        'مقالات عن معالجة اللغة والأتمتة ووكلاء الذكاء الاصطناعي.',
-      ),
-    ],
-    [
-      /experience|career|current role|huawei|job|where does|work at|خبر|هواوي|هواوى|وظيف|بيشتغل فين|شغال فين/,
-      'experience',
-      t(
-        'Mohamed works as a ' +
-          experience[0].role +
-          ' at Huawei Cloud in Egypt. He helps enterprise teams plan cloud infrastructure for language models and test their ideas through proofs of concept.',
-        'محمد شغال في فريق مصر بهواوي كلاود من أكتوبر ٢٠٢٦ كمهندس حلول سحابية وذكاء اصطناعي لمرحلة ما قبل البيع.',
-      ),
-    ],
-    [
-      /project|portfolio|his work|your work|^work$|مشروع|مشاريع|اعمال|شغل/,
-      'projects',
-      t(
-        'Two good starting points are his Hadith retrieval assistant and his Arabic speech recognition system. Which one interests you?',
-        'مساعد الأحاديث ونظام التعرّف على الكلام العربي.',
-      ),
-    ],
-    [
-      /skill|stack|tool|nlp|مهار|ادوات|تقني|تكنولوجي/,
-      'skills',
-      t(
-        skillGroups.map((s) => s.title).join(' · '),
-        'مهارات محمد بتشمل الذكاء الاصطناعي والبرمجة وحلول الكلاود.',
-      ),
-    ],
-    [
-      /\bcv\b|resume|سيرته|السيره|السيرة|سي في/,
-      'cv',
-      t(
-        'Here’s Mohamed’s CV, with his work history, projects and certifications.',
-        'ده رابط السيرة الذاتية لمحمد، وفيها تفاصيل خبراته ومشاريعه وشهاداته.',
-      ),
-    ],
-    [
-      /hello|ازيك|السلام عليكم|^hi\b|مرحبا|اهلا|who|about|mohamed|atwan|مين|محمد|عطوان|عرفني/,
-      'about',
-      t(
-        'Mohamed is an AI engineer and NLP specialist based in New Cairo. He designs cloud and AI solutions at Huawei Cloud and works as a freelance NLP engineer.',
-        'محمد عطوان مهندس ذكاء اصطناعي متخصص في معالجة اللغة الطبيعية. شغله بيجمع بين تصميم حلول الكلاود في هواوي ومشاريع زي التعرّف على الكلام العربي.',
-      ),
-    ],
-  ]
-  const match = topics.find(
-    ([test], index) => index < topics.length - 1 && test.test(words),
-  )
-  if (match) return { target: match[1], answer: match[2] }
-  const skill = skillGroups
-    .flatMap((c) => c.items)
-    .find(([name]) =>
-      (' ' + words.replace(/[?!،؟.,]/g, ' ') + ' ').includes(
-        ' ' + name.toLowerCase() + ' ',
-      ),
-    )
-  if (skill)
-    return {
-      target: 'skills',
-      answer: t(
-        'Mohamed’s CV lists ' + skill[0] + ' among his skills.',
-        skill[0] + ' من أدوات محمد.',
-      ),
-    }
-  const introTopic = topics[topics.length - 1]
-  if (introTopic[0].test(words))
-    return { target: introTopic[1], answer: introTopic[2] }
-  return {
-    target: '',
-    answer: t(
-      'I couldn’t match that to Mohamed’s profile. Try “What did he build for his graduation project?”',
-      'ملقتش إجابة مؤكدة في ملف محمد. ممكن تسأل مثلًا عن مشروع التخرج أو شغله في هواوي.',
-    ),
-  }
-}
 export type Turn = {
   input: string
   answer: string
@@ -225,9 +61,6 @@ const welcome = [
   'في هواوي كلاود بساعد الشركات تصمّم وتختبر حلول الذكاء الاصطناعي. ببني مساعدين يجاوبوا من مستنداتك، وبطوّر أنظمة بتفهم الكلام المصري حتى وسط الدوشة.',
   'كيف بقدر أساعدك اليوم؟',
 ]
-const intro = welcome.join(' ')
-const languageOf = (s: string) => (/\p{Script=Arabic}/u.test(s) ? 'ar' : 'en')
-const synth = window.speechSynthesis
 const canRecord =
   typeof MediaRecorder !== 'undefined' &&
   !!navigator.mediaDevices?.getUserMedia &&
@@ -304,7 +137,7 @@ export default function Guide({
   const [until, setUntil] = useState(0)
   const mic = useRef<Dictation | null>(null)
   const recorder = useRef<ReturnType<typeof record> | null>(null)
-  const voice = useRef<SpeechSynthesisUtterance | null>(null)
+
   const player = useRef<HTMLAudioElement | null>(null)
 
   const request = useRef<AbortController | null>(null)
@@ -317,47 +150,13 @@ export default function Guide({
       player.current.pause()
       player.current = null
     }
-    if (voice.current) {
-      voice.current = null
-      synth?.cancel()
-    }
     setSpeaking(false)
   }, [])
   const speak = useCallback(
-    (text: string, arabic = false, data = '') => {
+    (data?: string) => {
       stop()
-      function local() {
-        if (!synth) {
-          setCalling(false)
-          setWarning('Voice unavailable. The answer is here in chat.')
-          return
-        }
-        const line = new SpeechSynthesisUtterance(text)
-        line.lang = arabic ? 'ar-EG' : 'en-US'
-        voice.current = line
-        line.onstart = () => {
-          if (voice.current === line) setSpeaking(true)
-        }
-        line.onend = () => {
-          if (voice.current === line) {
-            voice.current = null
-            setSpeaking(false)
-            setNext(true)
-          }
-        }
-        line.onerror = () => {
-          if (voice.current === line) {
-            setSpeaking(false)
-            setCalling(false)
-            if (text !== intro)
-              setWarning('Audio unavailable. Read the answer in chat.')
-          }
-        }
-        synth.speak(line)
-      }
-      if (!data && text !== intro) return local()
       const sound = new Audio(
-        text === intro ? '/atwan-eg.mp3' : 'data:audio/wav;base64,' + data,
+        data ? 'data:audio/wav;base64,' + data : '/atwan-eg.mp3',
       )
       player.current = sound
       sound.onended = () => {
@@ -373,7 +172,9 @@ export default function Guide({
       void sound.play().catch(() => {
         if (player.current === sound) {
           player.current = null
-          local()
+          setSpeaking(false)
+          setCalling(false)
+          setWarning('Audio unavailable. You can continue in chat.')
         }
       })
     },
@@ -421,7 +222,7 @@ export default function Guide({
         if (!controller.signal.aborted) setCalling(false)
       })
     const timer = window.setTimeout(() => {
-      if (audible.current) speak(intro, true)
+      if (audible.current) speak()
     }, 0)
     return () => {
       controller.abort()
@@ -435,10 +236,6 @@ export default function Guide({
       if (player.current) {
         player.current.pause()
         player.current = null
-      }
-      if (voice.current) {
-        voice.current = null
-        synth?.cancel()
       }
     }
   }, [speak])
@@ -465,9 +262,10 @@ export default function Guide({
 
     setQuery('')
     setDetails(false)
-    if (input) language.current ??= languageOf(input)
+    if (input) language.current = languageOf(input)
+    const offeredContact = turns.some((t) => t.target === 'contact')
     function add(q: string, answer: string, target: string, cloud: boolean) {
-      language.current ??= languageOf(q)
+      language.current = languageOf(q)
       const arabic = language.current === 'ar'
       setTurns([
         ...turns.slice(-19),
@@ -478,10 +276,13 @@ export default function Guide({
     }
     function fallback() {
       if (!input) return
-      const reply = lookup(input, language.current === 'ar')
+      const reply = lookup(
+        input,
+        language.current === 'ar',
+        !offeredContact && turns.some((t) => isBusiness(t.input)),
+      )
       add(input, reply.answer, reply.target, false)
-      if (audible.current && !approved)
-        speak(reply.answer, language.current === 'ar')
+      setCalling(false)
     }
     if (!online) return fallback()
     const controller = new AbortController()
@@ -489,8 +290,7 @@ export default function Guide({
     setPending(input || 'Voice message')
     const timeout = setTimeout(() => controller.abort(), 30000)
     let answered = false,
-      voiceReceived = false,
-      replyText = ''
+      voiceReceived = false
     try {
       const res = await fetch('/api/atwan', {
         method: 'POST',
@@ -501,7 +301,7 @@ export default function Guide({
           audio,
           consent: true,
           voice: audible.current,
-          language: language.current,
+          offeredContact,
           history: turns
             .filter((t) => t.cloud)
             .slice(-3)
@@ -544,12 +344,11 @@ export default function Guide({
           if (part.answer && !answered) {
             add(input || part.transcript, part.answer, part.target, true)
             answered = true
-            replyText = part.answer
             setLoadingVoice(spoken && audible.current)
           }
           if (part.audio && answered && audible.current) {
             voiceReceived = true
-            speak(replyText, language.current === 'ar', part.audio)
+            speak(part.audio)
           }
         }
         if (done) break
@@ -841,18 +640,31 @@ export default function Guide({
                 >
                   {answer}
                 </p>
-                {target && (
-                  <a
-                    href={target === 'cv' ? profile.resume : '#' + target}
-                    target={target === 'cv' ? '_blank' : undefined}
-                    rel="noreferrer"
-                    onClick={() => onChange('mini')}
-                  >
-                    {target === 'cv'
-                      ? 'View CV'
-                      : labels[target.split('/')[0]] || 'Explore'}
-                    <ArrowUpRight />
-                  </a>
+                {target === 'contact' ? (
+                  <div className="atContact" dir="ltr">
+                    <a href={profile.whatsapp} target="_blank" rel="noreferrer">
+                      WhatsApp · {profile.phone}
+                      <ArrowUpRight />
+                    </a>
+                    <a href={'mailto:' + profile.email}>
+                      {profile.email}
+                      <ArrowUpRight />
+                    </a>
+                  </div>
+                ) : (
+                  target && (
+                    <a
+                      href={target === 'cv' ? profile.resume : '#' + target}
+                      target={target === 'cv' ? '_blank' : undefined}
+                      rel="noreferrer"
+                      onClick={() => onChange('mini')}
+                    >
+                      {target === 'cv'
+                        ? 'View CV'
+                        : labels[target.split('/')[0]] || 'Explore'}
+                      <ArrowUpRight />
+                    </a>
+                  )
                 )}
               </div>
             ))}

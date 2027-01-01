@@ -1,8 +1,10 @@
 import { apiKey, gemini, Failure } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { allowed, config } from '../server/config.js'
-import { instructions } from '../server/knowledge.js'
+import { allowed } from '../server/config.js'
+import { standardReply, isBusiness, languageOf } from '../src/conversation.js'
+import { speechPayload } from '../server/speech.js'
+import { instructions, vettedReply } from '../server/knowledge.js'
 
 type Req = IncomingMessage & { body?: unknown }
 export default async function handler(req: Req, res: ServerResponse) {
@@ -35,10 +37,8 @@ export default async function handler(req: Req, res: ServerResponse) {
     return end(413, { error: 'SIZE' })
   const b = req.body
   if (!b || typeof b !== 'object') return end(400, { error: 'INPUT' })
-  const { question, audio, history, voice, consent, language } = b as Record<
-    string,
-    unknown
-  >
+  const { question, audio, history, voice, consent, offeredContact } =
+    b as Record<string, unknown>
   if (
     consent !== true ||
     typeof question !== 'string' ||
@@ -72,35 +72,47 @@ export default async function handler(req: Req, res: ServerResponse) {
   res.setHeader('Content-Type', 'application/x-ndjson')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   try {
-    const reply = await gemini(
-      'chat',
-      {
-        input,
-        system_instruction: instructions(
-          question,
-          language === 'ar' || language === 'en'
-            ? language
-            : question
-              ? /[\u0600-\u06ff]/.test(question)
-                ? 'ar'
-                : 'en'
-              : undefined,
-        ),
-        generation_config: { max_output_tokens: 500 },
-      },
-      id,
-    )
-    if (!reply.answer || (audio && !reply.transcript))
-      return end(422, { error: 'UNCLEAR', id })
-    res.write(JSON.stringify({ ...reply, id }) + '\n')
+    const previousLead = history.some((h) => isBusiness(h.split(' → ')[0]))
+    const followUp = previousLead && offeredContact !== true
+    const fixed = audio
+      ? undefined
+      : standardReply(question, languageOf(question) === 'ar', followUp)
+    const result = fixed
+      ? undefined
+      : await gemini(
+          'chat',
+          {
+            input,
+            system_instruction: instructions(
+              question,
+              audio ? undefined : languageOf(question),
+            ),
+            generation_config: { max_output_tokens: 500 },
+          },
+          id,
+        )
+    const transcript = audio ? result?.transcript?.trim() || '' : ''
+    if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
+    const current = question || transcript
+    const reply =
+      fixed ||
+      (result?.answer
+        ? vettedReply(
+            current,
+            {
+              answer: result.answer,
+              target: result.target,
+              evidence: result.evidence,
+            },
+            followUp,
+          )
+        : null)
+    if (!reply) return end(502, { error: 'UNAVAILABLE', id })
+    res.write(JSON.stringify({ ...reply, transcript, id }) + '\n')
     if (voice === true && !res.destroyed) {
       const clip = await gemini(
         'voice',
-        {
-          input: reply.answer,
-          response_format: { type: 'audio' },
-          generation_config: { speech_config: [{ voice: config.speaker }] },
-        },
+        speechPayload(reply.answer, languageOf(current)),
         id,
       )
       res.write(JSON.stringify(clip) + '\n')

@@ -15,11 +15,7 @@ const calls = { chat: [] as number[], voice: [] as number[] }
 export class Failure extends Error {
   status: number
   delay: number
-  constructor(
-    status: number,
-    code: string,
-    delay = 0,
-  ) {
+  constructor(status: number, code: string, delay = 0) {
     super(code)
     this.status = status
     this.delay = delay
@@ -112,6 +108,7 @@ export async function gemini(
       throw new Failure(502, 'EMPTY_OR_LONG_ANSWER')
     return {
       answer: result.answer.trim(),
+      evidence: typeof result.evidence === 'string' ? result.evidence : '',
       transcript:
         typeof result.transcript === 'string'
           ? result.transcript.slice(0, 700)
