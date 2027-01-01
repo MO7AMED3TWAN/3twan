@@ -51,6 +51,7 @@ export type Context = {
   recent: string[]
   offered: boolean
   previousAnswers?: string[]
+  voice?: boolean
 }
 const empty: Context = { recent: [], offered: false }
 const cost =
@@ -74,6 +75,42 @@ export function standardReply(
     pair(ar, target, en, eg)
   const { recent, offered } = context
   const last = normalize(recent[recent.length - 1] || '')
+  if (
+    /\b(?:answer|reply|respond|talk|speak)(?: to me| me)? (?:in|by|with|using) (?:your )?(?:voice|audio)\b|voice (?:please|on)|(?:can't|cannot|can t) hear you|(?:رد|كلمني|جاوب|اتكلم).*?(?:بصوت|بالصوت|فويس)|مش سامعك|فين الصوت/.test(
+      s,
+    )
+  ) {
+    return context.voice
+      ? reply(
+          '',
+          'I’ll try voice now. Can you hear me?',
+          'هجرّب أردّ بصوتي دلوقتي. سامعني؟',
+        )
+      : reply(
+          '',
+          'I’m in text mode right now. Check the voice status above or keep typing here.',
+          'دلوقتي بردّ كتابة. راجع حالة الصوت فوق أو كمّل سؤالك هنا.',
+        )
+  }
+  if (/^(?:اه|ايو[هة]|تمام|ماشي|حاضر|نعم|yes|yep|yeah|sure|ok|okay)$/.test(s)) {
+    if (offered)
+      return reply(
+        '',
+        'Great. Send the details using the links above.',
+        'تمام، ابعتلي التفاصيل من الروابط اللي فوق.',
+      )
+    if (assistant.test(last))
+      return reply(
+        '',
+        'What should the assistant be able to answer?',
+        'تحب المساعد يجاوب على إيه؟',
+      )
+    return reply(
+      '',
+      'Great. What would you like to work on?',
+      'تمام، تحب نبدأ بإيه؟',
+    )
+  }
   const similar = last === s
   if (
     /^(?:[٠-٩0-9]+|hundred|مية|مئة|خمسين) (?:hours?|ساع[هة]|مكالم[هة]|calls?|pages?|صفح[هة])/.test(

@@ -64,6 +64,8 @@ export function record(
       stopTracks()
       void ctx.close()
     }
+    if (ctx.state === 'suspended') await ctx.resume()
+    if (closed) return
     const rec = new MediaRecorder(stream)
     const chunks: Blob[] = []
     const meter = ctx.createAnalyser()
@@ -101,12 +103,15 @@ export function record(
     rec.start()
     timer = window.setInterval(() => {
       meter.getFloatTimeDomainData(samples)
-      if (samples.some((v) => Math.abs(v) > 0.045)) {
+      // RMS ignores isolated clicks that would otherwise keep the mic open.
+      let power = 0
+      for (const sample of samples) power += sample * sample
+      if (power / samples.length > 0.000064) {
         hits++
         lastSound = Date.now()
       }
-      if (hits >= 2 && lastSound && Date.now() - lastSound > 1400) finish()
-    }, 100)
+      if (hits >= 2 && lastSound && Date.now() - lastSound >= 760) finish()
+    }, 50)
     limit = window.setTimeout(finish, 28000)
   }
   void start().catch(() => {

@@ -47,6 +47,7 @@ export type Turn = {
   target: string
   arabic: boolean
   cloud?: boolean
+  id: number
 }
 type ChatProps = {
   callRequested: boolean
@@ -76,6 +77,24 @@ const labels: Record<string, string> = {
   testimonials: 'Testimonials',
   contact: 'Contact Mohamed',
 }
+function Reveal({ text }: { text: string }) {
+  const words = text.match(/\S+\s*/gu) || []
+  return (
+    <>
+      {words.map((word, i) => (
+        <span
+          key={i}
+          className="atWord"
+          style={{
+            animationDelay: Math.min(90, 2000 / words.length) * i + 'ms',
+          }}
+        >
+          {word}
+        </span>
+      ))}
+    </>
+  )
+}
 export default function Guide({
   callRequested,
   home,
@@ -88,6 +107,8 @@ export default function Guide({
   const [calling, setCalling] = useState(callRequested)
   const [checked, setChecked] = useState(false)
   const [next, setNext] = useState(false)
+  const serial = useRef(0)
+  const [seen, setSeen] = useState(0)
   const [turns, setTurns] = useState<Turn[]>([])
   const language = useRef<'en' | 'ar' | undefined>(undefined)
   const [details, setDetails] = useState(false)
@@ -134,6 +155,8 @@ export default function Guide({
   const [speaking, setSpeaking] = useState(false)
   const [spoken, setSpoken] = useState(true)
   const [warning, setWarning] = useState('')
+  const [blocked, setBlocked] = useState(false)
+  const [voiceUntil, setVoiceUntil] = useState(0)
   const [until, setUntil] = useState(0)
   const mic = useRef<Dictation | null>(null)
   const recorder = useRef<ReturnType<typeof record> | null>(null)
@@ -143,42 +166,61 @@ export default function Guide({
   const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
   const online = available && approved && !until
+  const voiceReady = online && spoken && !voiceUntil
   const activeMic = online && canRecord
+  const shared = useRef<HTMLAudioElement | null>(null)
+  const playback = useRef(0)
   const stop = useCallback(() => {
+    playback.current++
+    setBlocked(false)
     setNext(false)
     if (player.current) {
+      player.current.onended = null
+      player.current.onplaying = null
+      player.current.onerror = null
       player.current.pause()
       player.current = null
     }
     setSpeaking(false)
   }, [])
+  const play = useCallback((sound: HTMLAudioElement) => {
+    const id = ++playback.current
+    player.current = sound
+    setBlocked(false)
+    sound.onended = () => {
+      if (playback.current !== id) return
+      player.current = null
+      setSpeaking(false)
+      setNext(true)
+    }
+    sound.onplaying = () => {
+      if (playback.current === id) setSpeaking(true)
+    }
+    const fail = (e?: unknown) => {
+      if (playback.current !== id) return
+      playback.current++
+      setSpeaking(false)
+      if (e instanceof DOMException && e.name === 'NotAllowedError') {
+        setBlocked(true)
+        return
+      }
+      player.current = null
+      setCalling(false)
+      setWarning('Audio unavailable. Keep typing here.')
+      setVoiceUntil(Date.now() + 10000)
+    }
+    sound.onerror = () => fail()
+    void sound.play().catch(fail)
+  }, [])
   const speak = useCallback(
     (data?: string) => {
       stop()
-      const sound = new Audio(
-        data ? 'data:audio/wav;base64,' + data : '/atwan-eg.mp3',
-      )
-      player.current = sound
-      sound.onended = () => {
-        if (player.current === sound) {
-          player.current = null
-          setSpeaking(false)
-          setNext(true)
-        }
-      }
-      sound.onplaying = () => {
-        if (player.current === sound) setSpeaking(true)
-      }
-      void sound.play().catch(() => {
-        if (player.current === sound) {
-          player.current = null
-          setSpeaking(false)
-          setCalling(false)
-          setWarning('Audio unavailable. You can continue in chat.')
-        }
-      })
+      // Reuse a single element so a playback grant survives subsequent turns on mobile.
+      const sound = (shared.current ??= new Audio())
+      sound.src = data ? 'data:audio/wav;base64,' + data : '/atwan-eg.mp3'
+      play(sound)
     },
-    [stop],
+    [stop, play],
   )
   function cancelMic() {
     const audio = mic.current
@@ -209,24 +251,37 @@ export default function Guide({
   }
   useEffect(() => {
     const controller = new AbortController()
-    void fetch('/api/atwan', { signal: controller.signal, cache: 'no-store' })
-      .then((r) => r.json())
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setChecked(true)
-          setAvailable(data.enabled === true)
-          setRegional(data.regional === true)
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setCalling(false)
-      })
+    let retry = 0
+    async function check() {
+      try {
+        const r = await fetch('/api/atwan', {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!r.ok) throw Error()
+        const data = await r.json()
+        if (controller.signal.aborted) return
+        setChecked(true)
+        setAvailable(data.enabled === true)
+        setRegional(data.regional === true)
+        if (!data.enabled && !data.regional)
+          retry = window.setTimeout(check, 60000)
+      } catch {
+        if (controller.signal.aborted) return
+        setChecked(true)
+        setCalling(false)
+        retry = window.setTimeout(check, 20000)
+      }
+    }
+    void check()
     const timer = window.setTimeout(() => {
       if (audible.current) speak()
     }, 0)
     return () => {
       controller.abort()
+      clearTimeout(retry)
       clearTimeout(timer)
+      stop()
       request.current?.abort()
       request.current = null
       const current = mic.current
@@ -238,7 +293,18 @@ export default function Guide({
         player.current = null
       }
     }
-  }, [speak])
+  }, [speak, stop])
+  useEffect(() => {
+    if (!voiceUntil) return
+    const timer = setTimeout(
+      () => {
+        setVoiceUntil(0)
+        setWarning('')
+      },
+      Math.max(0, voiceUntil - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [voiceUntil])
   useEffect(() => {
     if (!until) return
     const timer = setTimeout(
@@ -267,9 +333,10 @@ export default function Guide({
     function add(q: string, answer: string, target: string, cloud: boolean) {
       language.current = languageOf(q)
       const arabic = language.current === 'ar'
+      const id = ++serial.current
       setTurns([
         ...turns.slice(-19),
-        { input: q, answer, target, arabic, cloud },
+        { input: q, answer, target, arabic, cloud, id },
       ])
 
       setPending('')
@@ -290,6 +357,7 @@ export default function Guide({
       setCalling(false)
     }
     if (!online) return fallback()
+    const wantsVoice = audible.current && !voiceUntil
     const controller = new AbortController()
     request.current = controller
     setPending(input || 'Voice message')
@@ -305,7 +373,7 @@ export default function Guide({
           question: input,
           audio,
           consent: true,
-          voice: audible.current,
+          voice: wantsVoice,
           offeredContact,
           history: turns
             .filter((t) => t.cloud)
@@ -326,6 +394,8 @@ export default function Guide({
           const part = JSON.parse(line)
           if (part.error) {
             setCalling(false)
+            if (answered)
+              setVoiceUntil(Date.now() + (part.retryAfter || 12) * 1000)
             if (!answered && part.retryAfter)
               setUntil(Date.now() + part.retryAfter * 1000)
             const note =
@@ -349,7 +419,7 @@ export default function Guide({
           if (part.answer && !answered) {
             add(input || part.transcript, part.answer, part.target, true)
             answered = true
-            setLoadingVoice(spoken && audible.current)
+            setLoadingVoice(wantsVoice && audible.current)
           }
           if (part.audio && answered && audible.current) {
             voiceReceived = true
@@ -358,11 +428,13 @@ export default function Guide({
         }
         if (done) break
       }
-      if (!answered || (spoken && audible.current && !voiceReceived))
+      if (!answered || (wantsVoice && audible.current && !voiceReceived))
         throw Error()
     } catch {
       if (request.current !== controller) return
       setCalling(false)
+      if (answered) setVoiceUntil(Date.now() + 12000)
+      else setUntil(Date.now() + 10000)
       setWarning(
         answered
           ? 'Audio unavailable. Answer shown in chat.'
@@ -401,6 +473,7 @@ export default function Guide({
   useEffect(() => {
     if (
       !(activeMic || recognition) ||
+      !voiceReady ||
       !calling ||
       !checked ||
       !next ||
@@ -412,10 +485,11 @@ export default function Guide({
       (available && !approved)
     )
       return
-    const delay = window.setTimeout(() => autoListen(), 350)
+    const delay = window.setTimeout(() => autoListen(), 170)
     return () => clearTimeout(delay)
   }, [
     activeMic,
+    voiceReady,
     calling,
     checked,
     next,
@@ -487,15 +561,28 @@ export default function Guide({
   }
 
   const busy = !!pending || loadingVoice
-  const state = listening
-    ? 'Listening'
-    : pending
-      ? 'Thinking'
-      : loadingVoice
-        ? 'Preparing audio'
-        : speaking
-          ? 'Speaking'
-          : 'Ready'
+  const mode = !spoken
+    ? 'Voice off'
+    : !checked
+      ? 'Connecting'
+      : regional
+        ? 'Text only'
+        : !available || until || voiceUntil
+          ? 'Text · Retrying'
+          : !approved
+            ? 'Enable Gemini'
+            : 'Voice ready'
+  const state = blocked
+    ? 'Tap to play'
+    : listening
+      ? 'Listening'
+      : pending
+        ? 'Thinking'
+        : loadingVoice
+          ? 'Preparing audio'
+          : speaking
+            ? 'Speaking'
+            : mode
   const mute = (
     <button
       type="button"
@@ -519,7 +606,11 @@ export default function Guide({
     </button>
   )
   const status = (
-    <span className="atPulse" data-live={state !== 'Ready'} aria-hidden="true">
+    <span
+      className="atPulse"
+      data-live={speaking || listening || busy}
+      aria-hidden="true"
+    >
       {Array.from({ length: 5 }, (_, i) => (
         <i key={i} />
       ))}
@@ -562,8 +653,17 @@ export default function Guide({
         aria-label="Restore chat"
         onClick={() => onChange('open')}
       >
-        {status}
-        <span>{state === 'Ready' ? 'Atwan' : state}</span>
+        <img
+          className="atMiniFace"
+          src="/about.jpg"
+          alt=""
+          draggable={false}
+          width="38"
+          height="38"
+        />
+        <span className="atMiniLabel">
+          Atwan<small role="status">{state}</small>
+        </span>
       </button>
       {listening && transport}
       {hangup}
@@ -597,17 +697,22 @@ export default function Guide({
               />
             </div>
             <div className="atIdentity">
-              <strong>Atwan</strong>
+              <strong>
+                Atwan <small>AI</small>
+              </strong>
               <span role="status">
                 {status}
-                {state === 'Ready' ? 'AI assistant' : state}
+                {state}
               </span>
             </div>
             {mute}
             <button
               className="atIcon"
               aria-label="Minimize chat"
-              onClick={() => onChange('mini')}
+              onClick={() => {
+                setSeen(serial.current)
+                onChange('mini')
+              }}
             >
               <Minus />
             </button>
@@ -633,8 +738,8 @@ export default function Guide({
               <p>{welcome[1]}</p>
               <b>{welcome[2]}</b>
             </div>
-            {turns.map(({ input, answer, arabic, target }, i) => (
-              <div key={i} className="atPair">
+            {turns.map(({ input, answer, arabic, target, id }, i) => (
+              <div key={id} className="atPair">
                 <p className="atQuestion" dir="auto">
                   {input}
                 </p>
@@ -643,7 +748,11 @@ export default function Guide({
                   dir={arabic ? 'rtl' : 'ltr'}
                   lang={arabic ? 'ar' : 'en'}
                 >
-                  {answer}
+                  {i === turns.length - 1 && id > seen ? (
+                    <Reveal text={answer} />
+                  ) : (
+                    answer
+                  )}
                 </p>
                 {target === 'contact' ? (
                   <div className="atContact" dir="ltr">
@@ -662,7 +771,10 @@ export default function Guide({
                       href={target === 'cv' ? profile.resume : '#' + target}
                       target={target === 'cv' ? '_blank' : undefined}
                       rel="noreferrer"
-                      onClick={() => onChange('mini')}
+                      onClick={() => {
+                        setSeen(serial.current)
+                        onChange('mini')
+                      }}
                     >
                       {target === 'cv'
                         ? 'View CV'
@@ -684,7 +796,8 @@ export default function Guide({
           </div>
           {calling &&
             checked &&
-            (online || !available) &&
+            voiceReady &&
+            !blocked &&
             (activeMic || recognition) && (
               <div className="atCall">
                 <span>
@@ -707,6 +820,13 @@ export default function Guide({
                   setApproved(true)
                   if (audible.current && !query && !turns.length)
                     setCalling(true)
+                  if (
+                    !player.current &&
+                    !turns.length &&
+                    audible.current &&
+                    !query
+                  )
+                    setNext(true)
                   setWarning('')
                 }}
               />
@@ -741,6 +861,16 @@ export default function Guide({
                 </button>
               )}
             </div>
+          )}
+          {blocked && (
+            <button
+              className="atReplay"
+              onClick={() => {
+                if (player.current) play(player.current)
+              }}
+            >
+              <Volume2 /> Tap to play audio
+            </button>
           )}
           {warning && (
             <div className="atNotice" role="status">

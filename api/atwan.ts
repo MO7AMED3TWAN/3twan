@@ -73,6 +73,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   try {
     const context = {
+      voice: voice === true,
       previousAnswers: history.map((h) => h.split(' → ')[1] || ''),
       recent: history.map((h) => h.split(' → ')[0]),
       offered: offeredContact === true,

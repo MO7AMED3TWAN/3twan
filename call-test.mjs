@@ -45,7 +45,15 @@ if (!process.env.CALL_RUNNER) {
     try {
       browser = await chromium.launch({
         executablePath: await binary.executablePath(),
-        args: [...binary.args, '--disable-webgl'],
+        args: [
+          ...binary.args.filter(
+            (flag) =>
+              !/disable-web-security|disable-site-isolation|allow-running-insecure-content/.test(
+                flag,
+              ),
+          ),
+          '--disable-webgl',
+        ],
       })
       const p = await browser.newPage({
         viewport: mobile
@@ -145,7 +153,11 @@ if (!process.env.CALL_RUNNER) {
       console.log(
         'atwan.call',
         mobile ? 'mobile' : 'desktop',
-        String(e).split('\n').filter(l=>!l.includes('launching>')).join(' ').slice(0, 620),
+        String(e)
+          .split('\n')
+          .filter((l) => !l.includes('launching>'))
+          .join(' ')
+          .slice(0, 620),
       )
     } finally {
       await browser?.close()

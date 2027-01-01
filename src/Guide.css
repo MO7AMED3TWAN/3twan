@@ -401,3 +401,57 @@
 .atContact a:hover {
   background: var(--tile);
 }
+
+.atMiniFace {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--hair);
+  pointer-events: none;
+}
+.atDock .atMini button:first-child {
+  padding-left: 2px;
+  gap: 9px;
+}
+.atMiniLabel {
+  display: grid;
+  text-align: left;
+  line-height: 1.28;
+}
+.atMiniLabel small {
+  color: var(--jade);
+  font-weight: 500;
+  font-size: 11px;
+}
+.atIdentity strong small {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--jade);
+  vertical-align: middle;
+  border: 1px solid var(--hair);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.atDock .atReplay {
+  background: var(--tile);
+  border: 1px solid var(--hair);
+  border-radius: 22px;
+  color: var(--jade);
+  margin: 4px auto;
+  font-size: 14px;
+  padding: 8px 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atWord {
+    animation: atWrite 0.19s ease-out backwards;
+  }
+}
+@keyframes atWrite {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
