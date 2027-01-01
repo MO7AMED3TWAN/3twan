@@ -150,8 +150,6 @@ export default function Guide({
   const [loadingVoice, setLoadingVoice] = useState(false)
   const [reason, setReason] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(false)
-  const [geminiEnabled, setGeminiEnabled] = useState(false)
-  const [fallbackEnabled, setFallbackEnabled] = useState(false)
   const [available, setAvailable] = useState(false)
   const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
   const [listening, setListening] = useState(false)
@@ -178,7 +176,7 @@ export default function Guide({
   const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
   const online = available && !until
-  const offline = checked && !online && !welcoming
+  const offline = checked && !available && !welcoming
   const canSpeak = online && voiceEnabled && !voiceUntil
   const voiceReady = canSpeak && spoken
   const activeMic = canSpeak && canRecord
@@ -206,41 +204,44 @@ export default function Guide({
     }
     setSpeaking(false)
   }, [])
-  const play = useCallback((sound: HTMLAudioElement, greeting = false) => {
-    setWelcoming(greeting)
-    const id = ++playback.current
-    player.current = sound
-    setBlocked(false)
-    sound.onended = () => {
-      if (playback.current !== id) return
-      player.current = null
-      setSpeaking(false)
-      setWelcoming(false)
-      setNext(!greeting)
-    }
-    sound.onplaying = () => {
-      if (playback.current === id) setSpeaking(true)
-    }
-    const fail = (e?: unknown) => {
-      if (playback.current !== id) return
-      playback.current++
-      setSpeaking(false)
-      if (e instanceof DOMException && e.name === 'NotAllowedError') {
-        setBlocked(true)
-        return
-      }
-      player.current = null
-      setCalling(false)
-      if (greeting) {
+  const play = useCallback(
+    (sound: HTMLAudioElement, greeting = false) => {
+      setWelcoming(greeting)
+      const id = ++playback.current
+      player.current = sound
+      setBlocked(false)
+      sound.onended = () => {
+        if (playback.current !== id) return
+        player.current = null
+        setSpeaking(false)
         setWelcoming(false)
-        return
+        setNext(!greeting)
       }
-      switchToText(10)
-    }
-    sound.onerror = () => fail()
-    if (!sound.paused && sound.readyState >= 3) setSpeaking(true)
-    void sound.play().catch(fail)
-  }, [switchToText])
+      sound.onplaying = () => {
+        if (playback.current === id) setSpeaking(true)
+      }
+      const fail = (e?: unknown) => {
+        if (playback.current !== id) return
+        playback.current++
+        setSpeaking(false)
+        if (e instanceof DOMException && e.name === 'NotAllowedError') {
+          setBlocked(true)
+          return
+        }
+        player.current = null
+        setCalling(false)
+        if (greeting) {
+          setWelcoming(false)
+          return
+        }
+        switchToText(10)
+      }
+      sound.onerror = () => fail()
+      if (!sound.paused && sound.readyState >= 3) setSpeaking(true)
+      void sound.play().catch(fail)
+    },
+    [switchToText],
+  )
   const speak = useCallback(
     (data: string) => {
       stop()
@@ -298,9 +299,9 @@ export default function Guide({
         const data = await r.json()
         if (controller.signal.aborted) return
         setChecked(true)
-        setVoiceEnabled(data.voiceEnabled === true && data.geminiEnabled === true)
-        setGeminiEnabled(data.geminiEnabled ?? data.enabled)
-        setFallbackEnabled(data.fallbackEnabled === true)
+        setVoiceEnabled(
+          data.voiceEnabled === true && data.geminiEnabled === true,
+        )
         setAvailable(data.enabled === true)
         setReason(data.reason || (data.regional ? 'UNSUPPORTED_REGION' : ''))
         if (data.voiceRetry > 0) {
@@ -631,11 +632,13 @@ export default function Guide({
         ]
   const mode = !checked
     ? 'Connecting'
-    : offline
-      ? 'Unavailable'
-      : voiceReady
-        ? 'AI · Voice'
-        : 'AI · Text'
+    : until
+      ? 'Waiting to retry'
+      : offline
+        ? 'Unavailable'
+        : voiceReady
+          ? 'AI · Voice'
+          : 'AI · Text'
   const state =
     welcoming && !blocked
       ? 'Welcome'
@@ -930,14 +933,10 @@ export default function Guide({
                 )}
               {online && details && (
                 <div className="atInfo">
-                  18+ · By sending, you agree to processing by{' '}
-                  {geminiEnabled
-                    ? fallbackEnabled
-                      ? 'Google or Groq'
-                      : 'Google'
-                    : 'Groq'}
-                  .{' '}
-                  {geminiEnabled && 'Google may use input to improve Gemini. '}
+                  18+ · By sending, you agree to Groq processing your messages
+                  and recordings.{' '}
+                  {voiceEnabled &&
+                    'Google processes replies for speech and may use them to improve Gemini. '}
                   Avoid private information.
                   {' The last three exchanges are included.'}
                   {canSpeak &&
@@ -957,8 +956,8 @@ export default function Guide({
               )}
               {!!voiceUntil && online && (
                 <div className="atNotice" role="status">
-                  Chat is active. You can try voice again after{' '}
-                  {retryTime} (local time).
+                  Chat is active. You can try voice again after {retryTime}{' '}
+                  (local time).
                 </div>
               )}
               {warning && (
@@ -966,7 +965,16 @@ export default function Guide({
                   {warning}
                 </div>
               )}
-              {online && (
+              {!!until && (
+                <div className="atNotice" role="status" dir="auto">
+                  {reason === 'LIMIT'
+                    ? unavailableMessage[offlineLanguage === 'ar' ? 0 : 1]
+                    : offlineLanguage === 'ar'
+                      ? 'الرد اتعطّل مؤقتًا. سؤالك محفوظ، جرّب تاني بعد شوية.'
+                      : 'Reply interrupted. Your draft is saved. Try again shortly.'}
+                </div>
+              )}
+              {available && (
                 <>
                   <form
                     className="atComposer"
@@ -1005,7 +1013,7 @@ export default function Guide({
                         <button
                           className="atIcon atSend"
                           aria-label="Send question"
-                          disabled={!query.trim() || busy}
+                          disabled={!online || !query.trim() || busy}
                         >
                           <ArrowUp />
                         </button>

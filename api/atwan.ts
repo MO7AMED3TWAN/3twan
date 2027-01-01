@@ -1,11 +1,16 @@
 import { speechPayload } from '../server/speech.js'
-import { apiKey, gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
+import { gemini, Failure, voiceRetrySeconds } from '../server/gemini.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { providers, chatRouter } from '../server/chat.js'
+import { providers, groq } from '../server/chat.js'
 import { languageOf } from '../src/conversation.js'
 import { transcribe } from '../server/audio.js'
-import { instructions, routes, validationIssue } from '../server/knowledge.js'
+import {
+  instructions,
+  retrieve,
+  routes,
+  validationIssue,
+} from '../server/knowledge.js'
 
 type Req = IncomingMessage & { body?: unknown }
 export default async function handler(req: Req, res: ServerResponse) {
@@ -18,8 +23,8 @@ export default async function handler(req: Req, res: ServerResponse) {
   }
   const country = String(req.headers['x-vercel-ip-country'] || '')
   const access = providers(country)
-  const { region, enabled, primary } = access
-  const reason = enabled ? null : region || 'UNAVAILABLE'
+  const { enabled, voiceEnabled, token } = access
+  const reason = enabled ? null : 'UNAVAILABLE'
   if (reason)
     console.info(
       JSON.stringify({ event: 'atwan.status', id, reason, method: req.method }),
@@ -27,12 +32,12 @@ export default async function handler(req: Req, res: ServerResponse) {
   if (req.method === 'GET')
     return end(200, {
       enabled,
-      regional: !enabled && !!region,
-      voiceEnabled: primary,
-      geminiEnabled: primary,
-      fallbackEnabled: !!access.token,
+      chatProvider: enabled ? 'groq' : null,
+      voiceEnabled,
+      geminiEnabled: voiceEnabled,
+      fallbackEnabled: false,
       reason,
-      voiceRetry: primary ? voiceRetrySeconds() : 0,
+      voiceRetry: voiceEnabled ? voiceRetrySeconds() : 0,
     })
   if (req.method !== 'POST') return end(405, { error: 'METHOD' })
   if (
@@ -41,13 +46,7 @@ export default async function handler(req: Req, res: ServerResponse) {
     !req.headers['content-type']?.startsWith('application/json')
   )
     return end(403, { error: 'ORIGIN' })
-  if (!enabled) {
-    if (!apiKey)
-      console.warn(
-        JSON.stringify({ event: 'atwan.error', id, code: 'KEY_MISSING' }),
-      )
-    return end(503, { error: 'LOCAL_ONLY', reason, id })
-  }
+  if (!token) return end(503, { error: 'LOCAL_ONLY', reason, id })
   if (Number(req.headers['content-length']) > 1500000)
     return end(413, { error: 'SIZE' })
   const b = req.body
@@ -80,8 +79,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   )
     return end(400, { error: 'AUDIO' })
 
-  const wantsVoice = voice === true && primary && !voiceRetrySeconds()
-  const chat = chatRouter(access, id)
+  const wantsVoice = voice === true && voiceEnabled && !voiceRetrySeconds()
   const topic =
     history.length && typeof lastTopic === 'string' && routes.has(lastTopic)
       ? lastTopic
@@ -90,59 +88,30 @@ export default async function handler(req: Req, res: ServerResponse) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   try {
     const previous = history.map((h) => h.split(' → ').slice(1).join(' → '))
-    let transcript = ''
+    const transcript = audio
+      ? await transcribe(token, String(audio), id).catch(() => {
+          throw new Failure(422, 'TYPE_INSTEAD')
+        })
+      : ''
+    if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
+    const current = question || transcript
+    const context = retrieve(current, topic, history.at(-1) || '')
+    const prompt = instructions(current, languageOf(current), context)
     let correction = ''
     for (let attempt = 0; attempt < 2; attempt++) {
-      const recorded = !!audio && !transcript
-      const current = question || transcript
-      const reply = await chat(
-        (compact) =>
-          instructions(
-            current,
-            recorded ? undefined : languageOf(current),
-            compact
-              ? [
-                  topic,
-                  history[history.length - 1]?.split(' → ')[0],
-                  current,
-                ].join(' ')
-              : undefined,
-          ) + (correction ? '\nRevise your response: ' + correction + '.' : ''),
+      const reply = await groq(
+        token,
+        prompt +
+          (correction ? '\nCorrection required: ' + correction + '.' : ''),
         JSON.stringify({
           history,
           topic,
           offeredContact: offeredContact === true,
           voiceRequested: wantsVoice,
-          question: recorded
-            ? 'Transcribe and answer the recorded question.'
-            : current,
+          question: current,
         }),
-        recorded ? String(audio) : undefined,
-      ).catch(async (e) => {
-        if (
-          !recorded ||
-          !access.token ||
-          !(e instanceof Failure) ||
-          e.message !== 'TYPE_INSTEAD'
-        )
-          throw e
-        transcript = await transcribe(access.token, String(audio), id).catch(
-          () => {
-            throw new Failure(422, 'TYPE_INSTEAD')
-          },
-        )
-        return null
-      })
-      if (!reply) {
-        if (!transcript) return end(422, { error: 'UNCLEAR', id })
-        attempt--
-        continue
-      }
-      if (!reply.answer) throw new Failure(502, 'EMPTY')
-      if (recorded) {
-        transcript = reply.transcript?.trim() || ''
-        if (!transcript) return end(422, { error: 'UNCLEAR', id })
-      }
+        id,
+      )
       correction = validationIssue(
         question || transcript,
         {
@@ -151,6 +120,7 @@ export default async function handler(req: Req, res: ServerResponse) {
           evidence: reply.evidence,
         },
         previous,
+        context,
       )
       if (correction) {
         console.info(
@@ -173,7 +143,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       )
       if (voice === true && !res.destroyed) {
         try {
-          if (!primary) throw new Failure(503, 'VOICE_DISABLED', 60)
+          if (!voiceEnabled) throw new Failure(503, 'VOICE_DISABLED', 60)
           const wait = voiceRetrySeconds()
           if (wait) throw new Failure(429, 'LIMIT', wait)
           const clip = await gemini(

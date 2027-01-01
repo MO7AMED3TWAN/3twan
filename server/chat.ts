@@ -1,31 +1,24 @@
-import { config, fallback, regionBlock } from './config.js'
-import { apiKey, Failure, gemini, parseReply } from './gemini.js'
+import { fallback, regionBlock } from './config.js'
+import { apiKey, Failure, parseReply } from './gemini.js'
 
 export function providers(country: string) {
   const region = regionBlock(country)
-  const primary = !!apiKey && !region
+  const voiceEnabled = !!apiKey && !region
   const token = fallback.enabled ? process.env.GROQ_API_KEY?.trim() : undefined
-  return { primary, token, region, enabled: primary || !!token }
+  return { voiceEnabled: voiceEnabled && !!token, token, enabled: !!token }
 }
 
 let retryAt = 0
-const calls: number[] = []
-async function groq(
+// Gemini RPM is independent. Only back off when Groq reports a limit.
+export async function groq(
   token: string,
   system: string,
   message: string,
   id: string,
 ) {
-  const now = Date.now()
-  while (calls.length && calls[0] <= now - 60000) calls.shift()
-  const wait = Math.ceil(
-    (Math.max(retryAt, calls.length >= config.rpm ? calls[0] + 60000 : 0) -
-      now) /
-      1000,
-  )
+  const wait = Math.ceil((retryAt - Date.now()) / 1000)
   try {
-    if (wait > 0) throw new Failure(429, 'LOCAL_COOLDOWN', wait)
-    calls.push(now)
+    if (wait > 0) throw new Failure(429, 'GROQ_COOLDOWN', wait)
     const res = await fetch(fallback.endpoint, {
       method: 'POST',
       redirect: 'error',
@@ -56,10 +49,12 @@ async function groq(
             (res.status === 402 ? 300 : res.status === 429 ? 60 : 12),
         ),
       )
-      retryAt = Date.now() + delay * 1000
+      if (res.status === 429) retryAt = Date.now() + delay * 1000
       throw new Failure(res.status, 'GROQ_HTTP', delay)
     }
-    const data = await res.json()
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string } }[]
+    }
     const raw = data?.choices?.[0]?.message?.content
     if (typeof raw !== 'string') throw new Failure(502, 'EMPTY')
     const reply = parseReply(raw)
@@ -77,7 +72,7 @@ async function groq(
     console.warn(
       JSON.stringify({
         event: 'atwan.error',
-        kind: 'fallback',
+        kind: 'groq-chat',
         id,
         model: fallback.model,
         status: err.status,
@@ -86,38 +81,5 @@ async function groq(
       }),
     )
     throw err
-  }
-}
-
-// One router per request. A correction stays on the provider that answered.
-export function chatRouter(access: ReturnType<typeof providers>, id: string) {
-  let primary = access.primary
-  return async (
-    system: (compact: boolean) => string,
-    message: string,
-    audio?: string,
-  ) => {
-    if (primary) {
-      const input: object[] = [{ type: 'text', text: message }]
-      if (audio)
-        input.push({ type: 'audio', mime_type: 'audio/wav', data: audio })
-      try {
-        return await gemini(
-          'chat',
-          {
-            input,
-            system_instruction: system(false),
-            generation_config: { max_output_tokens: 500 },
-          },
-          id,
-        )
-      } catch (e) {
-        if (!access.token) throw e
-        primary = false
-        if (audio) throw new Failure(422, 'TYPE_INSTEAD')
-      }
-    }
-    if (!access.token || audio) throw new Failure(422, 'TYPE_INSTEAD')
-    return groq(access.token, system(true), message, id)
   }
 }

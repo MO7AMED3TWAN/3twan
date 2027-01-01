@@ -1,39 +1,35 @@
 import { apiKey, gemini } from './gemini.js'
-import { instructions, validationIssue } from './knowledge.js'
+import { instructions, retrieve, validationIssue } from './knowledge.js'
+import { groq, providers } from './chat.js'
 import { speechPayload } from './speech.js'
 import { languageOf } from '../src/conversation.js'
 
 // Explicit production smoke only. All inputs are synthetic. No visitor data.
 export async function checkAtwan() {
-  if (!apiKey) return console.warn('atwan.check KEY_MISSING')
+  const { token } = providers('')
+  if (!token) return console.warn('atwan.check KEY_MISSING')
   const textOnly =
     process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[text-test]')
   if (!textOnly) {
     const exchanges: string[] = []
     let topic = ''
     for (const question of [
-      'انت مين',
-      'بتشتغل اي يعني',
-      'Can you give me a practical example?',
+      'بتشتغل إيه في هواوي؟',
+      'اديني مثال عملي من شغلك مع عميل',
+      'ازاي بتقلل تكلفة الكلاود؟',
+      'عملت إيه في مشروع التخرج؟',
+      'What was your role in that team?',
     ]) {
-      const result = await gemini(
-        'chat',
-        {
-          input: [
-            {
-              type: 'text',
-              text: JSON.stringify({
-                history: exchanges,
-                topic,
-                question,
-                voiceRequested: false,
-                offeredContact: false,
-              }),
-            },
-          ],
-          system_instruction: instructions(question, languageOf(question)),
-          generation_config: { max_output_tokens: 500 },
-        },
+      const context = retrieve(question, topic, exchanges.at(-1) || '')
+      const result = await groq(
+        token,
+        instructions(question, languageOf(question), context),
+        JSON.stringify({
+          history: exchanges.slice(-3),
+          topic,
+          question,
+          voiceRequested: false,
+        }),
         'build',
       ).catch(() => null)
       if (!result?.answer) break
@@ -45,6 +41,7 @@ export async function checkAtwan() {
           evidence: result.evidence,
         },
         exchanges.map((t) => t.split(' → ')[1]),
+        context,
       )
       console.log(
         'atwan.check synthetic',
@@ -69,7 +66,7 @@ export async function checkAtwan() {
   async function visit(q: string, voice: boolean) {
     const lang = languageOf(q)
     let audio
-    if (voice) {
+    if (voice && apiKey) {
       const generated = await gemini('voice', speechPayload(q, lang), 'build')
       audio = generated.audio
       if (!audio) throw new Error('No fixture')
