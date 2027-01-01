@@ -49,7 +49,7 @@ export type Turn = {
   id: number
 }
 type ChatProps = {
-  callRequested: boolean
+  intro: HTMLAudioElement | null
   home: React.RefObject<HTMLDivElement | null>
   box: React.RefObject<HTMLDialogElement | null>
   inPanel: boolean
@@ -95,7 +95,7 @@ function Reveal({ text }: { text: string }) {
   )
 }
 export default function Guide({
-  callRequested,
+  intro,
   home,
   box,
   inPanel,
@@ -103,13 +103,8 @@ export default function Guide({
   onChange,
 }: ChatProps) {
   const [host] = useState(() => document.createElement('div'))
-  const [calling, setCalling] = useState(() => {
-    try {
-      return callRequested && sessionStorage.getItem('atwan.call') === '1'
-    } catch {
-      return false
-    }
-  })
+  const [calling, setCalling] = useState(false)
+  const [welcoming, setWelcoming] = useState(true)
   const [checked, setChecked] = useState(false)
   const [next, setNext] = useState(false)
   const serial = useRef(0)
@@ -117,7 +112,7 @@ export default function Guide({
   const [turns, setTurns] = useState<Turn[]>([])
   const language = useRef<'en' | 'ar' | undefined>(undefined)
   const [details, setDetails] = useState(false)
-  const audible = useRef(true)
+  const audible = useRef(false)
   const [viewport, setViewport] = useState(() => ({
     height: window.visualViewport?.height || innerHeight,
     lift: 0,
@@ -157,7 +152,7 @@ export default function Guide({
   const [offlineLanguage, setOfflineLanguage] = useState<'ar' | 'en'>('ar')
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
-  const [spoken, setSpoken] = useState(true)
+  const [spoken, setSpoken] = useState(false)
   const [warning, setWarning] = useState('')
   const [blocked, setBlocked] = useState(false)
   const [voiceUntil, setVoiceUntil] = useState(() => {
@@ -179,13 +174,14 @@ export default function Guide({
   const request = useRef<AbortController | null>(null)
   const thread = useRef<HTMLDivElement>(null)
   const online = available && !until
-  const offline = checked && !online
+  const offline = checked && !online && !welcoming
   const voiceReady = online && spoken && !voiceUntil
   const activeMic = online && canRecord
   const shared = useRef<HTMLAudioElement | null>(null)
   const playback = useRef(0)
   const stop = useCallback(() => {
     playback.current++
+    setWelcoming(false)
     setBlocked(false)
     setNext(false)
     if (player.current) {
@@ -197,7 +193,8 @@ export default function Guide({
     }
     setSpeaking(false)
   }, [])
-  const play = useCallback((sound: HTMLAudioElement) => {
+  const play = useCallback((sound: HTMLAudioElement, greeting = false) => {
+    setWelcoming(greeting)
     const id = ++playback.current
     player.current = sound
     setBlocked(false)
@@ -205,7 +202,8 @@ export default function Guide({
       if (playback.current !== id) return
       player.current = null
       setSpeaking(false)
-      setNext(true)
+      setWelcoming(false)
+      setNext(!greeting)
     }
     sound.onplaying = () => {
       if (playback.current === id) setSpeaking(true)
@@ -220,18 +218,23 @@ export default function Guide({
       }
       player.current = null
       setCalling(false)
+      if (greeting) {
+        setWelcoming(false)
+        return
+      }
       setWarning('Audio unavailable. Keep typing here.')
       setVoiceUntil(Date.now() + 10000)
     }
     sound.onerror = () => fail()
+    if (!sound.paused && sound.readyState >= 3) setSpeaking(true)
     void sound.play().catch(fail)
   }, [])
   const speak = useCallback(
-    (data?: string) => {
+    (data: string) => {
       stop()
       // Reuse a single element so a playback grant survives subsequent turns on mobile.
       const sound = (shared.current ??= new Audio())
-      sound.src = data ? 'data:audio/wav;base64,' + data : '/atwan-eg.mp3'
+      sound.src = 'data:audio/wav;base64,' + data
       play(sound)
     },
     [stop, play],
@@ -245,16 +248,13 @@ export default function Guide({
     setListening(false)
   }
   function endCall() {
-    try {
-      sessionStorage.removeItem('atwan.call')
-    } catch {
-      /* optional */
-    }
     setCalling(false)
     cancelMic()
     stop()
   }
   function reset() {
+    audible.current = false
+    setSpoken(false)
     setCalling(false)
     request.current?.abort()
     request.current = null
@@ -272,9 +272,13 @@ export default function Guide({
     const controller = new AbortController()
     let retry = 0
     async function check() {
+      const attempt = new AbortController()
+      const timeout = setTimeout(() => attempt.abort(), 8000)
+      const cancel = () => attempt.abort()
+      controller.signal.addEventListener('abort', cancel)
       try {
         const r = await fetch('/api/atwan', {
-          signal: controller.signal,
+          signal: attempt.signal,
           cache: 'no-store',
         })
         if (!r.ok) throw Error()
@@ -286,8 +290,6 @@ export default function Guide({
           const retry = Date.now() + data.voiceRetry * 1000
           setVoiceUntil((previous) => Math.max(previous, retry))
         }
-        if (data.enabled && audible.current && !document.hidden && !retry)
-          speak()
         if (!data.enabled && !data.regional)
           retry = window.setTimeout(check, 60000)
       } catch {
@@ -295,9 +297,16 @@ export default function Guide({
         setChecked(true)
         setCalling(false)
         retry = window.setTimeout(check, 20000)
+      } finally {
+        clearTimeout(timeout)
+        controller.signal.removeEventListener('abort', cancel)
       }
     }
     void check()
+    const sound = intro ?? new Audio('/atwan-eg.mp3')
+    shared.current = sound
+    if (sound.ended) setWelcoming(false)
+    else play(sound, true)
     return () => {
       controller.abort()
       clearTimeout(retry)
@@ -313,7 +322,13 @@ export default function Guide({
         player.current = null
       }
     }
-  }, [speak, stop])
+  }, [intro, play, stop])
+  useEffect(() => {
+    // Don't strand a visitor if the recording stalls before playback.
+    if (!welcoming || blocked || speaking) return
+    const timeout = setTimeout(stop, 8000)
+    return () => clearTimeout(timeout)
+  }, [welcoming, blocked, speaking, stop])
   useEffect(() => {
     try {
       if (voiceUntil)
@@ -565,23 +580,34 @@ export default function Guide({
     ? 'Connecting'
     : offline
       ? 'Unavailable'
-      : !spoken
-        ? 'Voice off'
-        : voiceUntil
-          ? 'Gemini · Text'
-          : 'Gemini · Voice'
-  const state = blocked
-    ? 'Tap to play'
-    : listening
-      ? 'Listening'
-      : pending
-        ? 'Thinking'
-        : loadingVoice
-          ? 'Preparing audio'
-          : speaking
-            ? 'Speaking'
-            : mode
-  const mute = (
+      : voiceReady
+        ? 'Gemini · Voice'
+        : 'Gemini · Text'
+  const state =
+    welcoming && !blocked
+      ? 'Welcome'
+      : blocked
+        ? 'Tap to play'
+        : listening
+          ? 'Listening'
+          : pending
+            ? 'Thinking'
+            : loadingVoice
+              ? 'Preparing audio'
+              : speaking
+                ? 'Speaking'
+                : mode
+  const mute = welcoming ? (
+    <button
+      className="atIcon"
+      type="button"
+      aria-label="Skip greeting"
+      title="Skip greeting"
+      onClick={stop}
+    >
+      <Square />
+    </button>
+  ) : (
     <button
       type="button"
       className="atIcon"
@@ -622,13 +648,10 @@ export default function Guide({
       aria-label={listening ? 'Finish recording' : 'Speak'}
       disabled={busy}
       onClick={() => {
-        if (!listening && spoken) {
+        if (!listening) {
+          audible.current = true
+          setSpoken(true)
           setCalling(true)
-          try {
-            sessionStorage.setItem('atwan.call', '1')
-          } catch {
-            /* optional */
-          }
         }
         dictate()
       }}
@@ -672,7 +695,7 @@ export default function Guide({
       </button>
       {listening && transport}
       {hangup}
-      {online && mute}
+      {(online || welcoming) && mute}
     </div>
   )
   return createPortal(
@@ -710,7 +733,7 @@ export default function Guide({
                 {state}
               </span>
             </div>
-            {online && mute}
+            {(online || welcoming) && mute}
             <button
               className="atIcon"
               aria-label="Minimize chat"
@@ -760,7 +783,7 @@ export default function Guide({
                 About Mohamed <ArrowUpRight />
               </a>
             </div>
-          ) : !checked ? (
+          ) : !checked && !welcoming ? (
             <div className="atUnavailable" role="status">
               Connecting to Gemini…
             </div>
@@ -854,7 +877,7 @@ export default function Guide({
                     {hangup}
                   </div>
                 )}
-              {(!turns.length || details) && (
+              {online && (!turns.length || details) && (
                 <div className="atInfo">
                   18+ · By sending a message or using the mic, you agree to
                   Google processing your input and possibly using it to improve
@@ -867,10 +890,11 @@ export default function Guide({
                 <button
                   className="atReplay"
                   onClick={() => {
-                    if (player.current) play(player.current)
+                    if (player.current) play(player.current, welcoming)
                   }}
                 >
-                  <Volume2 /> Tap to play audio
+                  <Volume2 />{' '}
+                  {welcoming ? 'Play greeting' : 'Tap to play audio'}
                 </button>
               )}
               {!!voiceUntil && spoken && online && (
@@ -884,65 +908,69 @@ export default function Guide({
                   {warning}
                 </div>
               )}
-              <form
-                className="atComposer"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void ask(query)
-                }}
-              >
-                {(activeMic || recognition) && transport}
-                {listening ? (
-                  <>
-                    <span className="atListening">Listening…</span>
+              {online && (
+                <>
+                  <form
+                    className="atComposer"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void ask(query)
+                    }}
+                  >
+                    {(activeMic || recognition) && transport}
+                    {listening ? (
+                      <>
+                        <span className="atListening">Listening…</span>
+                        <button
+                          type="button"
+                          className="atIcon"
+                          aria-label="Cancel recording"
+                          onClick={endCall}
+                        >
+                          <X />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <input
+                          dir="auto"
+                          aria-label="Question"
+                          placeholder="Message Atwan…"
+                          autoComplete="off"
+                          maxLength={700}
+                          value={query}
+                          onChange={(e) => {
+                            if (e.currentTarget.value) setCalling(false)
+                            setQuery(e.currentTarget.value)
+                          }}
+                        />
+                        <button
+                          className="atIcon atSend"
+                          aria-label="Send question"
+                          disabled={!query.trim() || busy}
+                        >
+                          <ArrowUp />
+                        </button>
+                      </>
+                    )}
+                  </form>
+                  <div className="atFoot">
                     <button
-                      type="button"
-                      className="atIcon"
-                      aria-label="Cancel recording"
-                      onClick={endCall}
+                      aria-expanded={details}
+                      onClick={() => setDetails(!details)}
                     >
-                      <X />
+                      <Info />
+                      About this chat
                     </button>
-                  </>
-                ) : (
-                  <>
-                    <input
-                      dir="auto"
-                      aria-label="Question"
-                      placeholder="Message Atwan…"
-                      autoComplete="off"
-                      maxLength={700}
-                      value={query}
-                      onChange={(e) => {
-                        if (e.currentTarget.value) setCalling(false)
-                        setQuery(e.currentTarget.value)
-                      }}
-                    />
-                    <button
-                      className="atIcon atSend"
-                      aria-label="Send question"
-                      disabled={!query.trim() || busy}
-                    >
-                      <ArrowUp />
-                    </button>
-                  </>
-                )}
-              </form>
-              <div className="atFoot">
-                <button
-                  aria-expanded={details}
-                  onClick={() => setDetails(!details)}
-                >
-                  <Info />
-                  About this chat
-                </button>
-                {(turns.length > 0 || pending) && (
-                  <button onClick={reset}>
-                    <RotateCcw />
-                    New chat
-                  </button>
-                )}
-              </div>
+                    {(turns.length > 0 || pending) && (
+                      <button onClick={reset}>
+                        <RotateCcw />
+                        New chat
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>

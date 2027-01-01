@@ -382,12 +382,17 @@ function App() {
     return () => clearTimeout(id)
   }, [])
   const home = useRef<HTMLDivElement>(null)
-  const [callRequested, setCallRequested] = useState(false)
-  const openChat = useCallback((call = false) => {
-    setCallRequested(call)
+  const [intro, setIntro] = useState<HTMLAudioElement | null>(null)
+  const openChat = useCallback(() => {
+    if (chat === 'closed') {
+      // Start inside the visitor's gesture, before the lazy chat module loads.
+      const audio = new Audio('/atwan-eg.mp3')
+      void audio.play().catch(() => {}) // Guide exposes a manual play button if blocked.
+      setIntro(audio)
+    }
     setMenu(false)
     setChat('open')
-  }, [])
+  }, [chat])
   const [hash, setHash] = useState(
     typeof location === 'undefined' ? '' : location.hash.slice(1),
   )
@@ -648,7 +653,7 @@ function App() {
                   !event.altKey
                 ) {
                   event.preventDefault()
-                  openChat(true)
+                  openChat()
                 }
               }}
               aria-keyshortcuts="/"
@@ -802,7 +807,7 @@ function App() {
                     href="#assistant"
                     onClick={(e) => {
                       e.preventDefault()
-                      openChat(true)
+                      openChat()
                     }}
                   >
                     <Mic />
@@ -844,12 +849,15 @@ function App() {
           }
         >
           <Guide
-            callRequested={callRequested}
+            intro={intro}
             home={home}
             box={box}
             inPanel={!!key}
             mini={chat === 'mini'}
-            onChange={setChat}
+            onChange={(next) => {
+              if (next === 'closed') setIntro(null)
+              setChat(next)
+            }}
           />
         </Suspense>
       )}
