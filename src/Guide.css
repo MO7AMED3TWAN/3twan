@@ -29,16 +29,16 @@
     0 3px 12px #001c2620;
 }
 .atChat {
-  width: min(402px, calc(100vw - 2 * var(--edge)));
-  max-height: min(630px, calc(min(100dvh, var(--chatView)) - 2 * var(--edge)));
+  width: min(458px, calc(100vw - 2 * var(--edge)));
+  max-height: min(695px, calc(min(100dvh, var(--chatView)) - 2 * var(--edge)));
   border-radius: 26px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .inPanel .atChat {
-  width: min(402px, calc(94vw - 2 * var(--edge) - 6px));
-  max-height: min(595px, calc(min(88dvh, var(--chatView)) - 2 * var(--edge)));
+  width: min(458px, calc(94vw - 2 * var(--edge) - 6px));
+  max-height: min(650px, calc(min(88dvh, var(--chatView)) - 2 * var(--edge)));
 }
 .atDock button,
 .atDock a,
@@ -336,5 +336,58 @@
   .atComposer .atIcon {
     height: 44px;
     width: 44px;
+  }
+}
+.atChat {
+  height: min(565px, calc(min(100dvh, var(--chatView)) - 2 * var(--edge)));
+}
+.atThread {
+  flex: 1;
+}
+.atHead,
+.atMini button:first-child {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.atHead:active,
+.atMini button:first-child:active {
+  cursor: grabbing;
+}
+.atPhoto img {
+  pointer-events: none;
+}
+.atHead::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--hair);
+}
+.atCall {
+  margin: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--jade);
+  font-size: 13px;
+}
+.atDock .hangup {
+  color: #eb726e;
+  background: #ce52521a;
+}
+.day .atDock .hangup {
+  color: #ac2727;
+}
+@media (max-width: 480px) {
+  .atDock {
+    --edge: 8px;
+  }
+  .atHead {
+    padding-top: 15px;
   }
 }

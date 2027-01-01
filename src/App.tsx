@@ -382,7 +382,9 @@ function App() {
     return () => clearTimeout(id)
   }, [])
   const home = useRef<HTMLDivElement>(null)
-  const openChat = useCallback(() => {
+  const [callRequested, setCallRequested] = useState(false)
+  const openChat = useCallback((call = false) => {
+    setCallRequested(call)
     setMenu(false)
     setChat('open')
   }, [])
@@ -646,7 +648,7 @@ function App() {
                   !event.altKey
                 ) {
                   event.preventDefault()
-                  openChat()
+                  openChat(true)
                 }
               }}
               aria-keyshortcuts="/"
@@ -800,7 +802,7 @@ function App() {
                     href="#assistant"
                     onClick={(e) => {
                       e.preventDefault()
-                      openChat()
+                      openChat(true)
                     }}
                   >
                     <Mic />
@@ -842,6 +844,7 @@ function App() {
           }
         >
           <Guide
+            callRequested={callRequested}
             home={home}
             box={box}
             inPanel={!!key}

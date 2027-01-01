@@ -1,10 +1,12 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react'
+import { useChatMove } from './useChatMove'
 import { createPortal } from 'react-dom'
 import {
   ArrowUp,
@@ -14,6 +16,7 @@ import {
   VolumeX,
   ArrowUpRight,
   Minus,
+  PhoneOff,
   X,
   RotateCcw,
   Info,
@@ -210,6 +213,7 @@ export type Turn = {
   cloud?: boolean
 }
 type ChatProps = {
+  callRequested: boolean
   home: React.RefObject<HTMLDivElement | null>
   box: React.RefObject<HTMLDialogElement | null>
   inPanel: boolean
@@ -240,6 +244,7 @@ const labels: Record<string, string> = {
   contact: 'Contact Mohamed',
 }
 export default function Guide({
+  callRequested,
   home,
   box,
   inPanel,
@@ -247,6 +252,9 @@ export default function Guide({
   onChange,
 }: ChatProps) {
   const [host] = useState(() => document.createElement('div'))
+  const [calling, setCalling] = useState(callRequested)
+  const [checked, setChecked] = useState(false)
+  const [next, setNext] = useState(false)
   const [turns, setTurns] = useState<Turn[]>([])
   const language = useRef<'en' | 'ar' | undefined>(undefined)
   const [details, setDetails] = useState(false)
@@ -282,6 +290,7 @@ export default function Guide({
     }
   }, [inPanel, box])
 
+  const { dock, handle } = useChatMove(mini, inPanel)
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
@@ -303,6 +312,7 @@ export default function Guide({
   const online = available && approved && !until
   const activeMic = online && canRecord
   const stop = useCallback(() => {
+    setNext(false)
     if (player.current) {
       player.current.pause()
       player.current = null
@@ -318,6 +328,7 @@ export default function Guide({
       stop()
       function local() {
         if (!synth) {
+          setCalling(false)
           setWarning('Voice unavailable. The answer is here in chat.')
           return
         }
@@ -331,24 +342,29 @@ export default function Guide({
           if (voice.current === line) {
             voice.current = null
             setSpeaking(false)
+            setNext(true)
           }
         }
         line.onerror = () => {
           if (voice.current === line) {
             setSpeaking(false)
+            setCalling(false)
             if (text !== intro)
               setWarning('Audio unavailable. Read the answer in chat.')
           }
         }
         synth.speak(line)
       }
-      if (!data) return local()
-      const sound = new Audio('data:audio/wav;base64,' + data)
+      if (!data && text !== intro) return local()
+      const sound = new Audio(
+        text === intro ? '/atwan-eg.mp3' : 'data:audio/wav;base64,' + data,
+      )
       player.current = sound
       sound.onended = () => {
         if (player.current === sound) {
           player.current = null
           setSpeaking(false)
+          setNext(true)
         }
       }
       sound.onplaying = () => {
@@ -371,7 +387,13 @@ export default function Guide({
     recorder.current = null
     setListening(false)
   }
+  function endCall() {
+    setCalling(false)
+    cancelMic()
+    stop()
+  }
   function reset() {
+    setCalling(false)
     request.current?.abort()
     request.current = null
     cancelMic()
@@ -390,11 +412,14 @@ export default function Guide({
       .then((r) => r.json())
       .then((data) => {
         if (!controller.signal.aborted) {
+          setChecked(true)
           setAvailable(data.enabled === true)
           setRegional(data.regional === true)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!controller.signal.aborted) setCalling(false)
+      })
     const timer = window.setTimeout(() => {
       if (audible.current) speak(intro, true)
     }, 0)
@@ -495,6 +520,7 @@ export default function Guide({
         for (const line of lines.filter(Boolean)) {
           const part = JSON.parse(line)
           if (part.error) {
+            setCalling(false)
             if (!answered && part.retryAfter)
               setUntil(Date.now() + part.retryAfter * 1000)
             const note =
@@ -532,6 +558,7 @@ export default function Guide({
         throw Error()
     } catch {
       if (request.current !== controller) return
+      setCalling(false)
       setWarning(
         answered
           ? 'Audio unavailable. Answer shown in chat.'
@@ -549,6 +576,53 @@ export default function Guide({
       }
     }
   }
+  const autoListen = useEffectEvent(() => {
+    if (
+      !document.hidden &&
+      !query &&
+      !mic.current &&
+      !recorder.current &&
+      !request.current &&
+      audible.current
+    )
+      dictate()
+  })
+  const onHidden = useEffectEvent(() => {
+    if (document.hidden) endCall()
+  })
+  useEffect(() => {
+    document.addEventListener('visibilitychange', onHidden)
+    return () => document.removeEventListener('visibilitychange', onHidden)
+  }, [])
+  useEffect(() => {
+    if (
+      !(activeMic || recognition) ||
+      !calling ||
+      !checked ||
+      !next ||
+      !spoken ||
+      pending ||
+      loadingVoice ||
+      listening ||
+      until ||
+      (available && !approved)
+    )
+      return
+    const delay = window.setTimeout(() => autoListen(), 350)
+    return () => clearTimeout(delay)
+  }, [
+    activeMic,
+    calling,
+    checked,
+    next,
+    spoken,
+    pending,
+    loadingVoice,
+    listening,
+    available,
+    approved,
+    until,
+  ])
   function dictate() {
     if (listening) {
       if (recorder.current) recorder.current.finish()
@@ -559,14 +633,22 @@ export default function Guide({
     setWarning('')
     setListening(true)
     function failed() {
+      setCalling(false)
       cancelMic()
       setWarning('Microphone unavailable. Type your question instead.')
     }
     if (activeMic) {
-      recorder.current = record((data) => {
-        recorder.current = null
-        void ask('', data)
-      }, failed)
+      recorder.current = record(
+        (data) => {
+          recorder.current = null
+          void ask('', data)
+        },
+        failed,
+        () => {
+          endCall()
+          setWarning('No speech detected. Tap the mic to resume.')
+        },
+      )
       return
     }
     if (!recognition) return failed()
@@ -589,6 +671,7 @@ export default function Guide({
     audio.onend = () => {
       if (mic.current === audio) {
         mic.current = null
+        setCalling(false)
         setListening(false)
       }
     }
@@ -618,7 +701,7 @@ export default function Guide({
       onClick={() => {
         audible.current = !spoken
         if (spoken) {
-          stop()
+          endCall()
           setLoadingVoice(false)
           if (loadingVoice) {
             request.current?.abort()
@@ -645,23 +728,47 @@ export default function Guide({
       aria-pressed={listening}
       aria-label={listening ? 'Finish recording' : 'Speak'}
       disabled={busy}
-      onClick={dictate}
+      onClick={() => {
+        if (!listening && spoken) setCalling(true)
+        dictate()
+      }}
     >
       {listening ? <Square /> : <Mic />}
     </button>
   )
+  const hangup = calling && (activeMic || recognition) && (
+    <button
+      type="button"
+      className="atIcon hangup"
+      aria-label="End call"
+      title="End call"
+      onClick={() => {
+        endCall()
+        audible.current = false
+        setSpoken(false)
+      }}
+    >
+      <PhoneOff />
+    </button>
+  )
   const miniView = (
     <div className="atMini">
-      <button aria-label="Restore chat" onClick={() => onChange('open')}>
+      <button
+        {...handle}
+        aria-label="Restore chat"
+        onClick={() => onChange('open')}
+      >
         {status}
         <span>{state === 'Ready' ? 'Atwan' : state}</span>
       </button>
       {listening && transport}
+      {hangup}
       {mute}
     </div>
   )
   return createPortal(
     <div
+      ref={dock}
       className={'atDock' + (inPanel ? ' inPanel' : '')}
       style={
         {
@@ -675,7 +782,7 @@ export default function Guide({
         miniView
       ) : (
         <section className="atChat" aria-label="Talk to Atwan">
-          <div className="atHead">
+          <div className="atHead" {...handle}>
             <div className="atPhoto">
               <img
                 decoding="async"
@@ -758,6 +865,22 @@ export default function Guide({
               </div>
             )}
           </div>
+          {calling &&
+            checked &&
+            (online || !available) &&
+            (activeMic || recognition) && (
+              <div className="atCall">
+                <span>
+                  {listening
+                    ? 'Listening · Speak now'
+                    : pending || loadingVoice
+                      ? 'Call active'
+                      : 'Mic opens after playback'}
+                  {!activeMic && ' · Browser dictation'}
+                </span>
+                {hangup}
+              </div>
+            )}
           {available && !approved && (
             <label className="atConsent">
               <input
@@ -765,12 +888,15 @@ export default function Guide({
                 onChange={() => {
                   cancelMic()
                   setApproved(true)
+                  if (audible.current && !query && !turns.length)
+                    setCalling(true)
                   setWarning('')
                 }}
               />
               <span>
                 Enable Gemini · I’m 18+ and agree to send text and voice to
-                Google for processing and possible model improvement.
+                Google for processing and possible model improvement. In voice
+                mode, the mic opens after each reply.
               </span>
             </label>
           )}
@@ -819,7 +945,7 @@ export default function Guide({
                   type="button"
                   className="atIcon"
                   aria-label="Cancel recording"
-                  onClick={cancelMic}
+                  onClick={endCall}
                 >
                   <X />
                 </button>
@@ -833,7 +959,10 @@ export default function Guide({
                   autoComplete="off"
                   maxLength={700}
                   value={query}
-                  onChange={(e) => setQuery(e.currentTarget.value)}
+                  onChange={(e) => {
+                    if (e.currentTarget.value) setCalling(false)
+                    setQuery(e.currentTarget.value)
+                  }}
                 />
                 <button
                   className="atIcon atSend"

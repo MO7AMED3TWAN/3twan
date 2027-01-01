@@ -36,7 +36,11 @@ async function wav(blob: Blob, ctx: AudioContext) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(binary)
 }
-export function record(done: (audio: string) => void, failed: () => void) {
+export function record(
+  done: (audio: string) => void,
+  failed: () => void,
+  silent: () => void,
+) {
   let closed = false
   let finish = () => {}
   let release = () => {}
@@ -65,7 +69,8 @@ export function record(done: (audio: string) => void, failed: () => void) {
     const meter = ctx.createAnalyser()
     ctx.createMediaStreamSource(stream).connect(meter)
     const samples = new Float32Array(meter.fftSize)
-    let lastSound = 0
+    let lastSound = 0,
+      hits = 0
     finish = () => {
       if (rec.state === 'recording') rec.stop()
     }
@@ -79,6 +84,11 @@ export function record(done: (audio: string) => void, failed: () => void) {
       clearTimeout(limit)
       stopTracks()
       if (closed) return
+      if (hits < 2) {
+        abort()
+        silent()
+        return
+      }
       try {
         const data = await wav(new Blob(chunks, { type: rec.mimeType }), ctx)
         if (!closed) done(data)
@@ -91,8 +101,11 @@ export function record(done: (audio: string) => void, failed: () => void) {
     rec.start()
     timer = window.setInterval(() => {
       meter.getFloatTimeDomainData(samples)
-      if (samples.some((v) => Math.abs(v) > 0.045)) lastSound = Date.now()
-      if (lastSound && Date.now() - lastSound > 1400) finish()
+      if (samples.some((v) => Math.abs(v) > 0.045)) {
+        hits++
+        lastSound = Date.now()
+      }
+      if (hits >= 2 && lastSound && Date.now() - lastSound > 1400) finish()
     }, 100)
     limit = window.setTimeout(finish, 28000)
   }
