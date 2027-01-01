@@ -236,6 +236,7 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState('')
   const [loadingVoice, setLoadingVoice] = useState(false)
+  const [regional, setRegional] = useState(false)
   const [available, setAvailable] = useState(false)
   const [approved, setApproved] = useState(false)
   const [listening, setListening] = useState(false)
@@ -341,7 +342,10 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
     void fetch('/api/atwan', { signal: controller.signal, cache: 'no-store' })
       .then((r) => r.json())
       .then((data) => {
-        if (!controller.signal.aborted) setAvailable(data.enabled === true)
+        if (!controller.signal.aborted) {
+          setAvailable(data.enabled === true)
+          setRegional(data.regional === true)
+        }
       })
       .catch(() => {})
     const timer = window.setTimeout(() => {
@@ -778,7 +782,9 @@ export default function Guide({ turns, setTurns, greet }: ChatProps) {
           <p>
             {online
               ? 'Gemini · AI answers may be inaccurate. Avoid private details.'
-              : 'Local profile search · Limited answers.'}
+              : regional
+                ? 'Local search · Gemini is unavailable in your region.'
+                : 'Local profile search · Limited answers.'}
             {!activeMic &&
               recognition &&
               ' Browser dictation may process audio online.'}
