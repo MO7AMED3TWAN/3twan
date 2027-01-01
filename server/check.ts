@@ -1,79 +1,100 @@
 import { apiKey, gemini } from './gemini.js'
-import { instructions } from './knowledge.js'
+import { instructions, vettedReply } from './knowledge.js'
 import { speechPayload } from './speech.js'
 import { languageOf } from '../src/conversation.js'
-import { vettedReply } from './knowledge.js'
 
-// Opt-in connectivity test. No visitor data, model text or audio in build logs.
+// Explicit production smoke only. All inputs are synthetic. No visitor data.
 export async function checkAtwan() {
-  if (!apiKey) {
-    console.warn('atwan.check KEY_MISSING')
-    return
-  }
+  if (!apiKey) return console.warn('atwan.check KEY_MISSING')
   const question = 'ما هي وظيفة محمد الحالية؟'
-  const chat = async (input: object[]) =>
-    gemini(
-      'chat',
+  const result = await gemini(
+    'chat',
+    {
+      input: [
+        { type: 'text', text: JSON.stringify({ history: [], question }) },
+      ],
+      system_instruction: instructions(''),
+      generation_config: { max_output_tokens: 500 },
+    },
+    'build',
+  ).catch(() => null)
+  if (result?.answer) {
+    const actual = vettedReply(
+      question,
       {
-        input,
-        system_instruction: instructions(''),
-        generation_config: { max_output_tokens: 500 },
+        answer: result.answer,
+        target: result.target,
+        evidence: result.evidence,
       },
-      'build',
+      false,
     )
-  const speech = (input: string) =>
-    gemini('voice', speechPayload(input, languageOf(input)), 'build')
-  const typed = await chat([
-    { type: 'text', text: JSON.stringify({ history: [], question }) },
-  ]).catch(() => null)
-  console.log(
-    'atwan.check Arabic text',
-    !!typed?.answer && /[\u0600-\u06ff]/.test(typed.answer),
-    'employer',
-    /Huawei|هواوي|هواوى/i.test(typed?.answer || ''),
-  )
-  if (typed?.answer)
     console.log(
-      'atwan.check grounded answer',
-      vettedReply(
-        question,
-        {
-          answer: typed.answer,
-          target: typed.target,
-          evidence: typed.evidence,
-        },
-        false,
-      ).answer === typed.answer,
+      'atwan.check role',
+      JSON.stringify({
+        route: result.target,
+        kept: actual.answer === result.answer,
+        employer: /Huawei|هواوي|هواوى/i.test(actual.answer),
+        proofLength: result.evidence.length,
+      }),
     )
-  const spoken = await speech('What services do you offer?').catch(() => null)
-  const wav = spoken?.audio
-  console.log(
-    'atwan.check English WAV',
-    !!wav && wav.startsWith('UklGR'),
-    wav?.length || 0,
-  )
-  if (wav && typed?.answer) {
-    const response = await chat([
-      {
-        type: 'text',
-        text: JSON.stringify({
-          history: ['ازيك → أهلا بيك'],
-          question: 'Transcribe and answer the recorded question.',
-        }),
-      },
-      { type: 'audio', mime_type: 'audio/wav', data: wav },
-    ]).catch(() => null)
+  }
+  if (!process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[live-client]')) return
+  // Requests hit the currently serving production deployment, before promotion.
+  const origin = 'https://www.3twan.com'
+  const history: string[] = []
+  async function visit(q: string, voice: boolean) {
+    const lang = languageOf(q)
+    let audio
+    if (voice) {
+      const generated = await gemini('voice', speechPayload(q, lang), 'build')
+      audio = generated.audio
+      if (!audio) throw new Error('No fixture')
+    }
+    const res = await fetch(origin + '/api/atwan', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        question: voice ? '' : q,
+        audio,
+        history: history.slice(-3),
+        consent: true,
+        voice,
+      }),
+      signal: AbortSignal.timeout(32000),
+    })
+    const parts = (await res.text())
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    const first = parts[0]
+    if (first.answer) history.push(q + ' → ' + first.answer)
+    const wav = parts.find((p) => p.audio)?.audio
     console.log(
-      'atwan.check audio input',
-      !!response?.transcript,
-      'English answer',
-      !!response?.answer && /speech|cloud|assistant/i.test(response.answer),
+      'atwan.check live',
+      JSON.stringify({
+        lang,
+        voice,
+        status: res.status,
+        error: parts.find((p) => p.error)?.error,
+        heard:
+          voice &&
+          languageOf(first.transcript || '', 'en') === lang &&
+          !!first.transcript,
+        language: first.answer && languageOf(first.answer) === lang,
+        route: first.target,
+        reply: first.answer?.slice(0, 160),
+        wav: !!wav && wav.startsWith('UklGR') && wav.length > 12000,
+      }),
     )
-    const reply = await speech(typed.answer).catch(() => null)
-    console.log(
-      'atwan.check Arabic WAV',
-      !!reply?.audio?.startsWith('UklGR'),
-      reply?.audio?.length || 0,
+  }
+  for (const [q, voice] of [
+    ['أهلاً', false],
+    ['What services do you offer?', false],
+    ['عايز أحول تسجيلات مكالمات لنص', true],
+    ['I need a chatbot for PDF documents', true],
+  ] as const) {
+    await visit(q, voice).catch(() =>
+      console.warn('atwan.check client failed', languageOf(q), voice),
     )
   }
 }

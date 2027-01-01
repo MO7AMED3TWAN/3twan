@@ -116,31 +116,45 @@ export function vettedReply(
     String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)),
   )
   const figures = normalized.match(/\d+(?:\.\d+)?/g) || []
+  function reject(reason: string) {
+    console.info(
+      JSON.stringify({ event: 'atwan.filter', reason, lang: ar ? 'ar' : 'en' }),
+    )
+    return lookup(question, ar, followUp)
+  }
+  if (!proof) return reject('missing_quote')
+  if (proof.length < 5) return reject('short_quote')
+  if (!routes.has(target)) return reject('route')
+  if (!evidenceSources.length) return reject('quote_mismatch')
   if (
-    !proof ||
-    proof.length < 5 ||
-    !routes.has(target) ||
-    (!['about', 'contact', 'cv'].includes(target) &&
-      !evidenceSources.some(
-        ([category]) => category === target.split('/')[0],
-      )) ||
-    !evidenceSources.length ||
-    answer.length > 420 ||
-    (ar ? !/[ء-ي]/.test(answer) : /[ء-ي]/.test(answer)) ||
+    !['about', 'contact', 'cv'].includes(target) &&
+    !evidenceSources.some(([category]) => category === target.split('/')[0])
+  )
+    return reject('category')
+  if (answer.length > 420) return reject('length')
+  if (ar ? !/[ء-ي]/.test(answer) : /[ء-ي]/.test(answer))
+    return reject('language')
+  if (
     /[@<>%$€£]|https?:|www\.|wa\.me|whats\s?app|واتس|\b(?:he|his|him|guarantee|guaranteed|booked|email)\b|محمد (?:بي|هو|اشتغل|عنده|شغال|قاد)|اضمن|ضمان|حجزت|بعتلك|ايميل/i.test(
       answer,
-    ) ||
+    )
+  )
+    return reject('policy')
+  if (
     figures.some(
       (n) =>
         !evidenceSources.some(([, text]) =>
           text.match(/\d+(?:\.\d+)?/g)?.includes(n),
         ),
-    ) ||
+    )
+  )
+    return reject('number')
+  if (
     !/(?:[?؟]$|\b(?:view|see|check|open|browse|explore|tell me|share|send|take a look|read|pick|choose|try|let.s|visit|look at)\b|شوف|بص |افتح|جرب|قول|احكي|ابعت|اختار|اقر|شارك|راجع|اتفرج)/i.test(
       answer,
     )
   )
-    return lookup(question, ar, followUp)
+    return reject('cta')
   if (target === 'contact' && !followUp) return lookup(question, ar, false)
   if (target === 'contact') return standardReply('contact', ar)!
 
