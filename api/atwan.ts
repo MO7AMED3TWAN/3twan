@@ -96,7 +96,8 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (audio && !transcript) return end(422, { error: 'UNCLEAR', id })
     const current = question || transcript
     const context = retrieve(current, topic, history[history.length - 1] || '')
-    const prompt = instructions(current, languageOf(current), context)
+    const language = languageOf(current)
+    const prompt = instructions(current, language, context)
     let correction = ''
     for (let attempt = 0; attempt < 2; attempt++) {
       const reply = await groq(
@@ -105,6 +106,7 @@ export default async function handler(req: Req, res: ServerResponse) {
           (correction ? '\nCorrection required: ' + correction + '.' : ''),
         JSON.stringify({
           history,
+          answerLanguage: language === 'ar' ? 'Egyptian Arabic' : 'English',
           topic,
           offeredContact: offeredContact === true,
           voiceRequested: wantsVoice,
@@ -148,7 +150,7 @@ export default async function handler(req: Req, res: ServerResponse) {
           if (wait) throw new Failure(429, 'LIMIT', wait)
           const clip = await gemini(
             'voice',
-            speechPayload(reply.answer, languageOf(question || transcript)),
+            speechPayload(reply.answer, language),
             id,
           )
           res.write(JSON.stringify(clip) + '\n')
