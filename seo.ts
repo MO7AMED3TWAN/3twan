@@ -1,3 +1,4 @@
+import { verifySearch } from './verifySearch.ts'
 import { origin, pages, profilePage } from './searchPages.ts'
 import { createServer, type Plugin } from 'vite'
 import { createElement } from 'react'
@@ -15,6 +16,27 @@ export function portfolioSearch(): Plugin {
           source: page.html,
         })
       }
+      const directory = [
+        '# Mohamed Atwan — AI & Cloud Solution Architect',
+        '',
+        '> Mohamed Atwan (محمد عطوان) works in cloud and AI presales at Huawei Cloud in Cairo, Egypt. His engineering work includes AI agents, Arabic retrieval and speech recognition.',
+        '',
+        '[Portfolio](' +
+          origin +
+          '/) · [CV](' +
+          origin +
+          '/Mohamed_Atwan_Master_CV.pdf)',
+        '',
+        ...pages.map(
+          (p) =>
+            '- [' + p.title + '](' + origin + p.path + '): ' + p.description,
+        ),
+      ]
+      this.emitFile({
+        type: 'asset',
+        fileName: 'llms.txt',
+        source: directory.join('\n') + '\n',
+      })
       const urls = ['/', ...pages.map((p) => p.path)].map(
         (path) => '<url><loc>' + origin + path + '</loc></url>',
       )
@@ -26,6 +48,9 @@ export function portfolioSearch(): Plugin {
           urls.join('\n') +
           '</urlset>',
       })
+    },
+    writeBundle({ dir }) {
+      if (dir) verifySearch(dir, origin)
     },
     async transformIndexHtml(html) {
       const server = await createServer({
@@ -43,14 +68,9 @@ export function portfolioSearch(): Plugin {
         if (!/<h1[ >]/.test(home) || !html.includes('<div id="root"></div>'))
           throw Error('Missing homepage markup')
         // Provide a useful path to the text pages if scripts are unavailable.
-        const links =
-          '<noscript><nav style="padding:1rem;text-align:center;background:#061219;color:#8cebd9"><a href="/services/">Explore AI services</a> · <a href="/blog/">AI engineering articles</a> · <a href="/projects/arabic-asr/">Arabic speech recognition</a> · <a href="/projects/hadith-ai/">Hadith retrieval</a></nav></noscript>'
+        const links = `<noscript><style>.portal,.brainHint,.switch,.actions .primary,#sections,.toolSky,.tracks{display:none!important}*{animation:none!important}</style><nav aria-label="More information" style="padding:1rem;text-align:center;background:#061219;color:#8cebd9"><a href="/skills/">Technical skills</a> · <a href="/projects/">All projects</a> · <a href="/testimonials/">Recommendations</a></nav></noscript>`
         return html
           .replace('<body>', '<body>' + links)
-          .replace(
-            '"@type": "Person"',
-            '"@type": "Person", "@id": "' + origin + '/#mohamed-atwan"',
-          )
           .replace('</head>', profilePage + '</head>')
           .replace(
             '<div id="root"></div>',

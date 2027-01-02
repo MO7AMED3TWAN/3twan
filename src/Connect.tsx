@@ -1,3 +1,4 @@
+import { openPanel } from './openPanel'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
@@ -85,15 +86,17 @@ export function Services({ slug }: { slug?: string }) {
         <a
           key={service.id}
           className="scCard"
-          href={'#services/' + service.id}
+          href={'/services/' + service.id + '/'}
           data-service={service.id}
           aria-expanded={selected === service}
           aria-controls={'inquiry-' + service.id}
           onClick={(e) => {
+            if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
+              return
             if (selected === service) {
               e.preventDefault()
               reveal(document.getElementById('inquiry-' + service.id)!)
-            }
+            } else openPanel(e)
           }}
         >
           <ServiceArt index={i} />
@@ -150,10 +153,12 @@ function Direct() {
   return (
     <aside className="scDirect">
       <div className="scByline">
-        <img src="/about.jpg" alt="" />
+        <img src="/about.jpg" alt="" width="800" height="899" />
         <div>
           <strong>Mohamed Atwan</strong>
-          <span>{profile.title} · {profile.location}</span>
+          <span>
+            {profile.title} · {profile.location}
+          </span>
         </div>
       </div>
       <h3>

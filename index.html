@@ -4,50 +4,44 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <script>
-      // Discover only the chosen hero image before the React bundle runs.
-      if (!location.hash) {
-        const poster = document.createElement('link')
-        poster.rel = 'preload'
-        poster.as = 'image'
-        poster.href = '/aurora.webp'
-        try {
-          if (localStorage.getItem('atwan.theme') === 'light') poster.href = '/universe.webp'
-        } catch {}
-        document.head.appendChild(poster)
-      }
-    </script>
     <!-- Primary Meta Tags -->
     <title>Mohamed Atwan | AI &amp; Cloud Solution Architect</title>
     <meta name="title" content="Mohamed Atwan | AI &amp; Cloud Solution Architect" />
     <meta name="description" content="Mohamed Atwan, AI &amp; Cloud Solution Architect at Huawei Cloud in Cairo. Explore enterprise cloud evaluations, generative AI, Arabic NLP and speech recognition." />
     <meta name="author" content="Mohamed Atwan" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="language" content="English" />
     <link rel="icon" href="/3TWAN-Mark.svg"/>
 
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.3twan.com" />
+    <meta property="og:url" content="https://www.3twan.com/" />
     <meta property="og:title" content="Mohamed Atwan | AI &amp; Cloud Solution Architect" />
     <meta property="og:description" content="Mohamed Atwan, AI &amp; Cloud Solution Architect at Huawei Cloud in Cairo. Explore enterprise cloud evaluations, generative AI, Arabic NLP and speech recognition." />
-    <meta property="og:image" content="https://www.3twan.com/logoH.ico" />
+    <meta property="og:image" content="https://www.3twan.com/mohamed-atwan.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="en_US" />
 
+    <meta property="og:image:alt" content="Mohamed Atwan, AI &amp; Cloud Solution Architect" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:site_name" content="Mohamed Atwan" />
+    <meta name="twitter:image:alt" content="Mohamed Atwan, AI &amp; Cloud Solution Architect" />
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://www.3twan.com" />
-    <meta property="twitter:title" content="Mohamed Atwan | AI &amp; Cloud Solution Architect" />
-    <meta property="twitter:description" content="Mohamed Atwan, AI &amp; Cloud Solution Architect at Huawei Cloud in Cairo. Explore enterprise cloud evaluations, generative AI, Arabic NLP and speech recognition." />
-    <meta property="twitter:image" content="https://www.3twan.com/logoH.ico" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://www.3twan.com/" />
+    <meta name="twitter:title" content="Mohamed Atwan | AI &amp; Cloud Solution Architect" />
+    <meta name="twitter:description" content="Mohamed Atwan, AI &amp; Cloud Solution Architect at Huawei Cloud in Cairo. Explore enterprise cloud evaluations, generative AI, Arabic NLP and speech recognition." />
+    <meta name="twitter:image" content="https://www.3twan.com/mohamed-atwan.jpg" />
 
     <!-- Canonical URL -->
-    <link rel="canonical" href="https://www.3twan.com" />
+    <link rel="canonical" href="https://www.3twan.com/" />
 
     <link rel="apple-touch-icon" href="/3TWAN-Mark.svg" />
 
     <meta name="theme-color" content="#030e14" />
+
+    <link rel="preload" as="image" fetchpriority="high" media="(max-width: 520px)" href="/aurora-880.webp" />
+    <link rel="preload" as="image" fetchpriority="high" media="(width > 520px)" href="/aurora.webp" />
 
     <!-- Google Analytics -->
 
@@ -63,50 +57,6 @@
         analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-CXMQGFW1YD'
         document.head.appendChild(analytics)
       }, {once: true})
-    </script>
-
-    <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Person",
-  "name": "Mohamed Atwan",
-  "jobTitle": "AI & Cloud Solution Architect",
-  "description": "An AI & Cloud Solution Architect with an engineering background in Generative AI, Arabic NLP, and Speech Technologies.",
-  "url": "https://www.3twan.com",
-  "email": "Mo7amed3twan@gmail.com",
-  "telephone": "+201551209560",
-  "address": {
-    "@type": "PostalAddress",
-    "addressLocality": "Cairo",
-    "addressCountry": "Egypt"
-  },
-  "sameAs": [
-    "https://github.com/MO7AMED3TWAN",
-    "https://www.linkedin.com/in/mo7amed3twan/"
-  ],
-  "worksFor": {
-    "@type": "Organization",
-    "name": "Huawei Cloud"
-  },
-  "alumniOf": {
-    "@type": "EducationalOrganization",
-    "name": "Kafr Elsheikh University"
-  },
-  "knowsAbout": [
-    "Cloud architecture",
-    "Cloud presales",
-    "Generative AI",
-    "Arabic NLP",
-    "Speech recognition",
-    "AI agents",
-    "Retrieval-augmented generation",
-    "Cloud cost estimation"
-  ],
-  "knowsLanguage": [
-    "Arabic",
-    "English"
-  ]
-}
     </script>
 
   </head>

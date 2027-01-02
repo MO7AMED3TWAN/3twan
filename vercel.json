@@ -1,0 +1,12 @@
+{
+  "redirects": [
+    { "source": "/Resume.pdf", "destination": "/Mohamed_Atwan_Master_CV.pdf", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/:section(about|experience|skills|projects|services|testimonials|blog|contact)/index.html", "destination": "/:section/", "permanent": true },
+    { "source": "/:section(projects|services|blog)/:slug/index.html", "destination": "/:section/:slug/", "permanent": true }
+  ],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/api/atwan", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
+  ]
+}

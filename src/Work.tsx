@@ -1,3 +1,4 @@
+import { openPanel } from './openPanel'
 import { ArrowLeft, ArrowUpRight, Award, GraduationCap, Github } from 'lucide-react'
 import { projects } from './portfolio'
 import { Manuscript, Soundscape } from './ProjectArt'
@@ -28,7 +29,7 @@ export default function Work({slug}:{slug?:string}) {
     return <div className="folioShelf">
       {(Object.keys(designs) as (keyof typeof designs)[]).map(id=>{
         const d=designs[id]
-        return <a key={id} href={'#projects/'+id} className="folioCard" data-project={id}>
+        return <a key={id} href={'/projects/'+id+'/'} onClick={openPanel} className="folioCard" data-project={id}>
           <Cover id={id}/>
           <div className="folioCopy">
             <h3>{d.title} <em>{d.emphasis}</em></h3>

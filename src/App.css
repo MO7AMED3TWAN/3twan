@@ -268,7 +268,7 @@ h1 em {
   top: 62.6%;
   font-size: 1.24cqw;
   gap: 1em;
-  animation: rise 0.8s 0.13s both;
+  animation: rise 0.55s 0.06s both;
 }
 .primary,
 .cv {
@@ -326,7 +326,7 @@ h1 em {
 .career {
   top: 75.5%;
   font-size: 1.12cqw;
-  animation: rise 0.8s 0.22s both;
+  animation: rise 0.55s 0.12s both;
 }
 .career > a {
   gap: 1em;
@@ -853,7 +853,7 @@ footer a svg:last-child {
 /* One control surface for the sculpture and the expanding section map. */
 .galaxy {
   isolation: isolate;
-  animation: focus 0.65s ease-out;
+  animation: focus 0.46s ease-out;
 }
 .galaxy:before {
   content: '';
@@ -1124,7 +1124,7 @@ footer a svg:last-child {
   font-size: 1.06cqw;
   line-height: 1.44;
   color: var(--soft);
-  animation: rise 0.75s both;
+  animation: rise 0.5s both;
 }
 .evidence {
   display: grid;
@@ -1373,5 +1373,52 @@ footer a {
   }
   to {
     transform: translate3d(0.45%, -0.35%, 0) scale(1.025);
+  }
+}
+
+/* Short routes for visitors who prefer links to the 3D navigation. */
+.wordmark img {
+  height: auto;
+}
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 2.1em;
+  margin-right: 1.1em;
+}
+.shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+  font-weight: 700;
+}
+.shortcuts a:is(:hover, :focus-visible) {
+  color: var(--jade);
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5), (max-height: 600px) {
+  .top {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .shortcuts {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+    gap: 0.5em;
+    justify-content: space-evenly;
+    border-bottom: 1px solid var(--hair);
+  }
+  .intro {
+    margin-top: clamp(19px, 5cqw, 33px);
+  }
+}
+@media (max-width: 355px) {
+  .top .topCta {
+    gap: 0.35em;
+    padding-inline: 0.7em;
+  }
+  .top .wordmark {
+    width: 28cqw;
   }
 }

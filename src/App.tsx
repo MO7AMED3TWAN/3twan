@@ -34,6 +34,7 @@ import {
   Sparkle,
 } from 'lucide-react'
 import { paths } from './marks'
+import { openPanel } from './openPanel'
 import { profile } from './profile'
 import Cosmos from './Cosmos'
 import Sculpture from './Orbit'
@@ -42,7 +43,7 @@ const Guide = lazy(loadGuide)
 import './App.css'
 import './Sections.css'
 
-// Anchor points in the 860 × 720 orbital map. All links are native hash routes.
+// Anchor points in the 860 × 720 orbital map. Clicks open the panels, new tabs open the corresponding pages.
 const panels = {
   about: ['About', UserRound, 110, 211],
   experience: ['Experience', BriefcaseBusiness, 295, 92],
@@ -59,20 +60,6 @@ const secondary = {
 const pages = { ...panels, ...secondary } as const
 const loadContent = () => import('./Content')
 const Content = lazy(loadContent)
-// Real links work in search results and new tabs. Ordinary clicks stay in the orbit UI.
-function openPanel(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (
-    event.button ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  )
-    return
-  event.preventDefault()
-  location.hash = event.currentTarget.pathname.replace(/^\/|\/$/g, '')
-}
-
 function Galaxy({
   night,
   explore,
@@ -219,16 +206,22 @@ function Galaxy({
         ))}
       </div>
       <div className="visual" aria-hidden="true">
-        <img
-          className="brain"
-          decoding="async"
-          width={night ? 1360 : undefined}
-          height={night ? 907 : undefined}
-          ref={poster}
-          alt=""
-          src={night ? '/aurora.webp' : '/universe.webp'}
-          fetchPriority="high"
-        />
+        <picture>
+          <source
+            media="(max-width: 520px)"
+            srcSet={night ? '/aurora-880.webp' : '/universe-1080.webp'}
+          />
+          <img
+            className="brain"
+            decoding="async"
+            width={night ? 1360 : 1672}
+            height={night ? 907 : 941}
+            ref={poster}
+            alt=""
+            src={night ? '/aurora.webp' : '/universe.webp'}
+            fetchPriority="high"
+          />
+        </picture>
       </div>
       {loadBrain && (
         <Sculpture
@@ -323,10 +316,8 @@ function Galaxy({
       <div id="sections" inert={!explore} aria-hidden={!explore}>
         {Object.entries(panels).map(([id, [name, Icon, x, y]], i) => (
           <a
-            href={
-              id === 'services' || id === 'blog' ? '/' + id + '/' : '#' + id
-            }
-            onClick={id === 'services' || id === 'blog' ? openPanel : undefined}
+            href={'/' + id + '/'}
+            onClick={openPanel}
             key={id}
             className={'satellite ' + id}
             style={
@@ -584,7 +575,7 @@ function App() {
         <header className="top">
           <a
             className="wordmark"
-            href="#"
+            href="/"
             aria-label="Atwan home"
             onClick={(e) => {
               e.preventDefault()
@@ -593,9 +584,25 @@ function App() {
           >
             <img
               src={night ? '/3TWAN-Night.svg' : '/3TWAN-Logo.svg'}
+              width="394"
+              height="96"
               alt="ع TWAN"
             />
           </a>
+          <nav className="shortcuts" aria-label="Quick links">
+            <a href="/about/" onClick={openPanel}>
+              About
+            </a>
+            <a href="/experience/" onClick={openPanel}>
+              Experience
+            </a>
+            <a href="/services/" onClick={openPanel}>
+              Services
+            </a>
+            <a href="/blog/" onClick={openPanel}>
+              Blog
+            </a>
+          </nav>
           <button
             type="button"
             className="switch"
@@ -604,7 +611,7 @@ function App() {
           >
             {night ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </button>
-          <a className="topCta" href="#contact">
+          <a className="topCta" href="/contact/" onClick={openPanel}>
             Contact me <ArrowUpRight aria-hidden="true" />
           </a>
         </header>
@@ -615,8 +622,7 @@ function App() {
               HCIP Certified <i /> AI &amp; Cloud Architecture
             </div>
             <h1 aria-label="Mohamed Atwan">
-              Mohamed
-              <br />
+              Mohamed <br />
               <em>Atwan</em>
               <Sparkle
                 className="signature"
@@ -625,7 +631,8 @@ function App() {
               />
             </h1>
             <p>
-              {profile.statement}
+              AI &amp; Cloud Solution Architect. I design cloud infrastructure,
+              test AI agents and build Arabic speech and search systems.
             </p>
           </div>
           <div className="career">
@@ -640,6 +647,7 @@ function App() {
           <div className="actions">
             <a
               className="primary"
+              aria-label="Talk to me with my AI assistant"
               onFocus={() => void loadGuide().catch(() => {})}
               onPointerEnter={() => void loadGuide().catch(() => {})}
               href="#assistant"
@@ -794,7 +802,8 @@ function App() {
                     .map(([id, [label, Glyph]]) => (
                       <a
                         key={id}
-                        href={'#' + id}
+                        href={'/' + id + '/'}
+                        onClick={openPanel}
                         aria-current={key === id ? 'page' : undefined}
                       >
                         <Glyph />
