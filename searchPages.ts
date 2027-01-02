@@ -1,3 +1,4 @@
+import { arabic, arabicPages, alternatives } from './arabicPages.ts'
 import { articles } from './src/articles.ts'
 import { profile, projects, services } from './src/portfolio.ts'
 import { escape, sections, offers } from './searchContent.ts'
@@ -9,7 +10,8 @@ const website = {
   '@id': origin + '/#website',
   name: profile.name,
   url: origin + '/',
-  inLanguage: 'en',
+  inLanguage: ['en', 'ar'],
+  alternateName: 'محمد عطوان',
 }
 const person = {
   '@type': 'Person',
@@ -184,6 +186,10 @@ function page(
   data: Record<string, unknown>,
 ) {
   const url = origin + path
+  const counterpart = arabic.find((p) => p.english === path)
+  const arLink = counterpart
+    ? '<a href="/ar' + path + '" hreflang="ar">Read in Arabic</a>'
+    : ''
   const heading =
     escape(title) + (title.includes(profile.name) ? '' : ' | ' + profile.name)
   const article = ['BlogPosting', 'TechArticle'].includes(String(data['@type']))
@@ -254,16 +260,18 @@ function page(
     description,
     html: `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${heading}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${url}"><link rel="icon" href="/3TWAN-Mark.svg">
+${alternatives(origin, path)}
 <meta name="author" content="Mohamed Atwan"><meta name="robots" content="index, follow, max-image-preview:large"><meta name="theme-color" content="#061219">
 <meta property="og:site_name" content="Mohamed Atwan"><meta property="og:title" content="${heading}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="${article ? 'article' : 'website'}"><meta property="og:image" content="${cover}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Mohamed Atwan, AI &amp; Cloud Solution Architect">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${heading}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${cover}"><meta name="twitter:image:alt" content="Mohamed Atwan, AI &amp; Cloud Solution Architect">
 ${structured}<style>${style}</style><noscript><style>a[href^="/#"]{display:none!important}</style></noscript></head>
 <body><main><nav aria-label="Portfolio"><a class="home" href="/" aria-label="Mohamed Atwan home"><img alt="Atwan" width="394" height="96" src="/3TWAN-Night.svg"></a><a href="${path === '/contact/' ? '/#contact' : '/contact/'}" class="talk">${path === '/contact/' ? 'Open contact form' : 'Contact Mohamed'}</a></nav>
 <ol class="trail" aria-label="Breadcrumbs">${trailHTML}</ol>
-<header><small>${escape(context)}</small><h1>${escape(title)}</h1><p>${escape(description)}</p></header>
+<header><small>${escape(context)}</small>${arLink ? ' &nbsp; ' + arLink : ''}<h1>${escape(title)}</h1><p>${escape(description)}</p></header>
 ${body}<div class="bottom links">${[
       ['/', 'Portfolio'],
       ['/about/', 'About Mohamed'],
+      ['/ar/', 'Arabic profile'],
       ['/experience/', 'Experience'],
       ['/projects/', 'Projects'],
       ['/services/', 'Services'],
@@ -300,6 +308,7 @@ const serviceItems = services.map((s) => {
 })
 const blogUrl = origin + '/blog/'
 export const pages = [
+  ...arabicPages(origin, identity, website, schema),
   ...sections.map((s) =>
     page('/' + s.path + '/', s.title, s.description, s.context, s.body, {
       '@type':

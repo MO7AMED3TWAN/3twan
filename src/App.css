@@ -1422,3 +1422,22 @@ footer a {
     width: 28cqw;
   }
 }
+
+@media (max-width: 610px) {
+  footer a:not(.arabicLink) {
+    font-size: 0;
+    width: 32px;
+  }
+  footer a:not(.arabicLink) svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+  footer .arabicLink {
+    width: auto;
+    font-size: inherit;
+    white-space: nowrap;
+  }
+  footer {
+    gap: 0.7em;
+  }
+}

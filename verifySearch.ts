@@ -16,6 +16,7 @@ export function verifySearch(dir: string, origin: string) {
   assert(read('robots.txt').includes('Sitemap: ' + origin + '/sitemap.xml'))
   const titles = new Set<string>()
   const descriptions = new Set<string>()
+  const bilingual = new Map<string, Record<string, string>>()
   const links = new Map<string, string[]>()
   for (const url of urls) {
     const { pathname, origin: host } = new URL(url)
@@ -44,6 +45,25 @@ export function verifySearch(dir: string, origin: string) {
       /<script type="application\/ld\+json">([^<]+)<\/script>/,
     )?.[1]
     assert(json && JSON.parse(json)['@context'] === 'https://schema.org', url)
+    const languages = Object.fromEntries(
+      Array.from(
+        html.matchAll(
+          /<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g,
+        ),
+        (m) => [m[1], m[2]],
+      ),
+    )
+    if (pathname.startsWith('/ar/') || Object.keys(languages).length) {
+      const ar = pathname.startsWith('/ar/')
+      assert.equal(
+        languages[ar ? 'ar' : 'en'],
+        url,
+        'Missing self reference on ' + url,
+      )
+      assert.equal(languages['x-default'], languages.en, url)
+      if (ar) assert(html.includes('<html lang="ar" dir="rtl">'), url)
+      bilingual.set(url, languages)
+    }
     const targets = []
     for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]+)"/g)) {
       const target = new URL(href, url)
@@ -58,6 +78,19 @@ export function verifySearch(dir: string, origin: string) {
       targets.push(path)
     }
     links.set(url, targets)
+  }
+  for (const [url, languages] of bilingual) {
+    for (const lang of ['ar', 'en']) {
+      assert.deepEqual(
+        bilingual.get(languages[lang]),
+        languages,
+        'Missing reciprocal language link on ' + url,
+      )
+      assert(
+        links.get(url)?.includes(languages[lang]) || languages[lang] === url,
+        'No visible link to ' + languages[lang],
+      )
+    }
   }
   const seen = new Set([home])
   for (const url of seen)

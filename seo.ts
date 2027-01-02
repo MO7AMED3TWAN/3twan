@@ -1,3 +1,4 @@
+import { alternatives } from './arabicPages.ts'
 import { verifySearch } from './verifySearch.ts'
 import { origin, pages, profilePage } from './searchPages.ts'
 import { createServer, type Plugin } from 'vite'
@@ -71,7 +72,10 @@ export function portfolioSearch(): Plugin {
         const links = `<noscript><style>.portal,.brainHint,.switch,.actions .primary,#sections,.toolSky,.tracks{display:none!important}*{animation:none!important}</style><nav aria-label="More information" style="padding:1rem;text-align:center;background:#061219;color:#8cebd9"><a href="/skills/">Technical skills</a> · <a href="/projects/">All projects</a> · <a href="/testimonials/">Recommendations</a></nav></noscript>`
         return html
           .replace('<body>', '<body>' + links)
-          .replace('</head>', profilePage + '</head>')
+          .replace(
+            '</head>',
+            alternatives(origin, '/') + profilePage + '</head>',
+          )
           .replace(
             '<div id="root"></div>',
             () => '<div id="root">' + home + '</div>',

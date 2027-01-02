@@ -1,6 +1,9 @@
 {
   "redirects": [
     { "source": "/Resume.pdf", "destination": "/Mohamed_Atwan_Master_CV.pdf", "permanent": true },
+    { "source": "/ar/index.html", "destination": "/ar/", "permanent": true },
+    { "source": "/ar/experience/index.html", "destination": "/ar/experience/", "permanent": true },
+    { "source": "/ar/projects/:slug/index.html", "destination": "/ar/projects/:slug/", "permanent": true },
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/:section(about|experience|skills|projects|services|testimonials|blog|contact)/index.html", "destination": "/:section/", "permanent": true },
     { "source": "/:section(projects|services|blog)/:slug/index.html", "destination": "/:section/:slug/", "permanent": true }

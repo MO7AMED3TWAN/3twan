@@ -709,6 +709,9 @@ function App() {
             <Linkedin />
             LinkedIn <ArrowUpRight />
           </a>
+          <a className="arabicLink" href="/ar/" hrefLang="ar">
+            Arabic profile
+          </a>
           <span className="location">
             <Globe2 /> {profile.location}
           </span>
