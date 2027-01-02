@@ -67,6 +67,15 @@ const normalize = (s: string) =>
     .replace(/[\u064b-\u0652\u0640]/g, '')
 const terms = (s: string) =>
   new Set(normalize(s).match(/[a-z0-9]{3,}|[ء-ي]{3,}/g) || [])
+const graduationOverview = {
+  title: projects[0].title,
+  period: projects[0].period,
+  summary: projects[0].summary,
+  contribution:
+    'I led a team of seven, prepared the Arabic texts and supervised semantic search and model training. The project earned an Excellent grade.',
+  arabic:
+    'في مشروع التخرج كنت مسؤول عن فريق من سبعة، وجهزت النصوص العربية من صحيح البخاري وصحيح مسلم. عملنا مساعد بيعرض مع كل إجابة النص اللي استند عليه.',
+}
 const index: Array<[string, unknown, RegExp]> = [
   [
     'career',
@@ -93,8 +102,7 @@ const index: Array<[string, unknown, RegExp]> = [
     'hadith',
     {
       ...sources.projects[0],
-      arabic:
-        'في مشروع التخرج كنت مسؤول عن فريق من سبعة، وجهزت النصوص العربية من صحيح البخاري وصحيح مسلم. عملنا مساعد بيعرض مع كل إجابة النص اللي استند عليه.',
+      ...graduationOverview,
       training:
         'Supervised fine-tuning of Qwen used LoRA and QLoRA experiments. The 24,160 examples describe one training run only.',
       retrieval:
@@ -153,6 +161,12 @@ export function retrieve(question: string, topic = '', previous = ''): Context {
   if (asksForTrial(q)) {
     return { trials: entries.find((entry) => entry.key === 'trials')!.value }
   }
+  // Keep training runs and retrieval components out of a project introduction.
+  const intro =
+    /graduation project|final.year project|مشروع (?:ال)?تخرج/.test(q) &&
+    !/train|technical|stack|tool|model|rag|method|data|source|retriev|fine.tun|lora|qwen|embed|how|ازاي|تقني|تكنولو|موديل|نموذج|نماذج|ادوا|تدريب|درب|دقة|دقه|بيانات|مصادر|استرجاع|بحث/.test(
+      q,
+    )
   const prior = normalize(topic + ' ' + previous)
   const words = [...terms(q)].filter(
     (w) =>
@@ -179,7 +193,12 @@ export function retrieve(question: string, topic = '', previous = ''): Context {
         'بشتغل مهندس حلول الكلاود والذكاء الاصطناعي في فريق ما قبل البيع في هواوي كلاود مصر. بحدّد مع العميل إزاي هنقيس نجاح الحل، وبنجرّبه على شغله قبل التنفيذ.',
     },
     ...Object.fromEntries(
-      ranked.slice(0, 3).map((row) => [row.key, row.value]),
+      ranked
+        .slice(0, 3)
+        .map((row) => [
+          row.key,
+          intro && row.key === 'hadith' ? graduationOverview : row.value,
+        ]),
     ),
   }
 }
