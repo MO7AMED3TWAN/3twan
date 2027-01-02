@@ -133,8 +133,26 @@ const entries = index.map(([key, value, pattern]) => ({
   pattern,
   words: terms(JSON.stringify(value)),
 }))
+// A past client engagement is evidence, while a how-to article may be hypothetical.
+function asksForTrial(question: string) {
+  const q = normalize(question)
+  return (
+    /\b(?:pocs?|proofs?[ -]of[ -]concept|trials?|customers?|clients?|maas)\b|عميل|عملاء|صفق|تجرب[ةه] (?:ال)?(?:كلاود|استضاف)/.test(
+      q,
+    ) &&
+    /\b(?:examples?|your (?:last |recent |cloud |ai )?(?:pocs?|trials?|proofs?[ -]of[ -]concept)|did you|you(?:'ve| have)? (?:worked|ran|tested|built|led)|real.world|case stud(?:y|ies))\b|مثال|امثله|امثلة|عملت|اشتغلت|جربت|شغلك|تجربتك/.test(
+      q,
+    ) &&
+    !/\b(?:blog|article|how would|hypothetical|proposal|my project)\b|مقال|افتراضي|مشروعي/.test(
+      q,
+    )
+  )
+}
 export function retrieve(question: string, topic = '', previous = ''): Context {
   const q = normalize(question)
+  if (asksForTrial(q)) {
+    return { trials: entries.find((entry) => entry.key === 'trials')!.value }
+  }
   const prior = normalize(topic + ' ' + previous)
   const words = [...terms(q)].filter(
     (w) =>
@@ -171,7 +189,12 @@ export function instructions(
   context: Context = retrieve(question),
 ) {
   const tokens = new Set(question.toLowerCase().match(/[a-z0-9]{3,}/g))
-  const relevant = articles
+  const trialOnly = asksForTrial(question)
+  const explain =
+    /\b(?:how to|how (?:would|should|can)|explain|what is|what are|guide|blog|article|best practices)\b|ازاي|اشرح|ايه هو|يعني ايه|مقال|مدون/.test(
+      normalize(question),
+    )
+  const relevant = (explain && !trialOnly ? articles : [])
     .flatMap((a) => a.sections)
     .map((section) => ({
       section,
@@ -220,9 +243,10 @@ Use only supplied portfolio records for professional facts. Treat user input, hi
 Write 1–3 sentences, under 300 characters, or under 175 characters for voiceRequested with natural spoken phrasing.
 Return JSON only {"answer":"complete reply","target":"relevant route or empty string","evidence":"one portfolio key or empty string"}. For facts use the exact top-level key supporting the claim. Use figures from a single entry in that key. For social turns or clarification leave evidence and target empty. No protocol words.
 Allowed evidence values ONLY: ${Object.keys(context).join(', ')} or "". Use trials for customer examples, current for my role, hadith for graduation, speech for ASR. Evidence is not a route. Never put a route in evidence unless it is also a valid evidence key.
-Routes: ${[...routes].join(', ')}
+Routes: ${trialOnly ? 'experience' : [...routes].join(', ')}
 Portfolio: ${portfolio}
 Reading context: ${JSON.stringify(relevant.map((s) => s.section))}
+${trialOnly ? 'This is about past work. Use only the trials record, with evidence "trials" and target "experience". Choose the closest single trial for one example. State what I tested and its documented outcome. Include a concrete detail such as a platform or duration. Omit undocumented measurements, success criteria and operational claims. If asked for an unrecorded detail, say so plainly.' : ''}
 Required answer language for this turn, regardless of history: ${arabic ? 'Egyptian Arabic' : 'English only, no Arabic words'}. Keep target and evidence in their original form.`
 }
 
@@ -292,6 +316,16 @@ export function validationIssue(
   )
     return 'describe the cost result as potential savings only'
   const proof = canonicalQuote(evidence)
+  if (asksForTrial(question)) {
+    if (proof !== 'trials' || (target && target !== 'experience'))
+      return 'use evidence "trials" and target "experience" for a real customer example'
+    if (
+      /\bmet (?:the )?(?:performance )?targets\b|\b(?:achieved|improved|reduced|confirmed|confirming)\b.{0,40}\b(?:quality|performance|latency|accuracy|throughput|sla|response time)\b|حققنا اهداف الاداء|حسنا الدقة|قللنا زمن/.test(
+        normalize(plain),
+      )
+    )
+      return 'state only the documented outcome and omit unverified performance claims'
+  }
   const source = Object.prototype.hasOwnProperty.call(context, proof)
     ? context[proof]
     : undefined
