@@ -589,20 +589,6 @@ function App() {
               alt="ع TWAN"
             />
           </a>
-          <nav className="shortcuts" aria-label="Quick links">
-            <a href="/about/" onClick={openPanel}>
-              About
-            </a>
-            <a href="/experience/" onClick={openPanel}>
-              Experience
-            </a>
-            <a href="/services/" onClick={openPanel}>
-              Services
-            </a>
-            <a href="/blog/" onClick={openPanel}>
-              Blog
-            </a>
-          </nav>
           <button
             type="button"
             className="switch"
@@ -708,9 +694,6 @@ function App() {
           <a href={profile.linkedin} rel="me noreferrer" target="_blank">
             <Linkedin />
             LinkedIn <ArrowUpRight />
-          </a>
-          <a className="arabicLink" href="/ar/" hrefLang="ar">
-            Arabic profile
           </a>
           <span className="location">
             <Globe2 /> {profile.location}

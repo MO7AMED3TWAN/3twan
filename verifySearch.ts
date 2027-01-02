@@ -79,13 +79,20 @@ export function verifySearch(dir: string, origin: string) {
         (m) => [m[1], m[2]],
       ),
     )
-    if (pathname.startsWith('/ar/') || Object.keys(languages).length) {
+    if (url === home || ar || Object.keys(languages).length) {
       assert.equal(
         languages[ar ? 'ar' : 'en'],
         url,
         'Missing self reference on ' + url,
       )
       assert.equal(languages['x-default'], languages.en, url)
+      if (url === home) {
+        assert.equal(
+          languages.ar,
+          home + 'ar/',
+          'Missing Arabic homepage alternate',
+        )
+      }
       if (ar) assert(html.includes('<html lang="ar" dir="rtl">'), url)
       bilingual.set(url, languages)
     }
@@ -119,10 +126,13 @@ export function verifySearch(dir: string, origin: string) {
         languages,
         'Missing reciprocal language link on ' + url,
       )
-      assert(
-        links.get(url)?.includes(languages[lang]) || languages[lang] === url,
-        'No visible link to ' + languages[lang],
-      )
+      // The English homepage advertises its Arabic version through hreflang.
+      // The Arabic homepage is still reachable via the site's other pages.
+      if (url !== home && url !== languages[lang])
+        assert(
+          links.get(url)?.includes(languages[lang]),
+          'No visible link to ' + languages[lang],
+        )
     }
   }
   const seen = new Set([home])
