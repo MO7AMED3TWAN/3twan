@@ -1,15 +1,20 @@
 {
   "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [{ "type": "host", "value": "3twan.vercel.app" }],
+      "destination": "https://www.3twan.com/:path",
+      "permanent": true
+    },
     { "source": "/Resume.pdf", "destination": "/Mohamed_Atwan_Master_CV.pdf", "permanent": true },
-    { "source": "/ar/index.html", "destination": "/ar/", "permanent": true },
-    { "source": "/ar/experience/index.html", "destination": "/ar/experience/", "permanent": true },
-    { "source": "/ar/projects/:slug/index.html", "destination": "/ar/projects/:slug/", "permanent": true },
-    { "source": "/index.html", "destination": "/", "permanent": true },
-    { "source": "/:section(about|experience|skills|projects|services|testimonials|blog|contact)/index.html", "destination": "/:section/", "permanent": true },
-    { "source": "/:section(projects|services|blog)/:slug/index.html", "destination": "/:section/:slug/", "permanent": true }
+    { "source": "/:file(index\\.html/?)", "destination": "/", "permanent": true },
+    { "source": "/:section(about|experience|skills|projects|services|testimonials|blog|contact|ar)/:file(index\\.html/?)?", "destination": "/:section/", "permanent": true },
+    { "source": "/:section(projects|services|blog)/:slug([a-z0-9-]+)/:file(index\\.html/?)?", "destination": "/:section/:slug/", "permanent": true },
+    { "source": "/ar/experience/:file(index\\.html/?)?", "destination": "/ar/experience/", "permanent": true },
+    { "source": "/ar/:section(projects|blog)/:slug([a-z0-9-]+)/:file(index\\.html/?)?", "destination": "/ar/:section/:slug/", "permanent": true }
   ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/api/atwan", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
+    { "source": "/api/:path*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ]
 }

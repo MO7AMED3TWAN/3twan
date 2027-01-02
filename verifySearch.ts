@@ -7,6 +7,7 @@ import { join } from 'node:path'
 export function verifySearch(dir: string, origin: string) {
   const read = (path: string) => readFileSync(join(dir, path), 'utf8')
   const sitemap = read('sitemap.xml')
+  const directory = read('llms.txt')
   const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1])
   const home = origin + '/'
   assert(
@@ -19,6 +20,10 @@ export function verifySearch(dir: string, origin: string) {
   const bilingual = new Map<string, Record<string, string>>()
   const links = new Map<string, string[]>()
   for (const url of urls) {
+    assert(
+      directory.includes('](' + url + ')'),
+      'Missing directory link ' + url,
+    )
     const { pathname, origin: host } = new URL(url)
     assert(
       host === origin && url === host + pathname && pathname.endsWith('/'),
@@ -29,12 +34,16 @@ export function verifySearch(dir: string, origin: string) {
     const description = html.match(
       /<meta name="description" content="([^"]+)"/,
     )?.[1]
-    assert(title && !titles.has(title), 'Missing or duplicate title in ' + url)
+    const normalizedTitle = title?.toLowerCase().trim()
+    assert(
+      normalizedTitle && !titles.has(normalizedTitle),
+      'Missing or duplicate title in ' + url,
+    )
     assert(
       description && !descriptions.has(description),
       'Missing or duplicate description in ' + url,
     )
-    titles.add(title)
+    titles.add(normalizedTitle)
     descriptions.add(description)
     assert.equal(html.match(/<h1[ >]/g)?.length, 1, 'Expected one H1 in ' + url)
     assert.equal(html.match(/rel="canonical"/g)?.length, 1, url)
@@ -44,7 +53,24 @@ export function verifySearch(dir: string, origin: string) {
     const json = html.match(
       /<script type="application\/ld\+json">([^<]+)<\/script>/,
     )?.[1]
-    assert(json && JSON.parse(json)['@context'] === 'https://schema.org', url)
+    assert(json, 'Missing structured data in ' + url)
+    const data = JSON.parse(json)
+    assert.equal(data['@context'], 'https://schema.org', url)
+    const ar = pathname.startsWith('/ar/')
+    const authorPath = ar ? '/ar/' : '/'
+    for (const item of data['@graph'] ?? [data]) {
+      if (item['@type'] === 'ProfilePage') {
+        assert.equal(item.mainEntity['@id'], home + '#mohamed-atwan', url)
+      }
+      if (['BlogPosting', 'TechArticle'].includes(item['@type'])) {
+        assert.equal(item.author['@id'], home + '#mohamed-atwan', url)
+        assert.equal(item.inLanguage, ar ? 'ar' : 'en', url)
+        assert(
+          html.includes('rel="author" href="' + authorPath + '"'),
+          'Missing visible author link on ' + url,
+        )
+      }
+    }
     const languages = Object.fromEntries(
       Array.from(
         html.matchAll(
@@ -54,7 +80,6 @@ export function verifySearch(dir: string, origin: string) {
       ),
     )
     if (pathname.startsWith('/ar/') || Object.keys(languages).length) {
-      const ar = pathname.startsWith('/ar/')
       assert.equal(
         languages[ar ? 'ar' : 'en'],
         url,
@@ -75,6 +100,14 @@ export function verifySearch(dir: string, origin: string) {
         continue
       const path = origin + target.pathname
       assert(urls.includes(path), 'Unlisted link ' + path + ' from ' + url)
+      // Hashes on the homepage open interactive panels rather than static IDs.
+      if (target.hash && path !== home) {
+        const id = decodeURIComponent(target.hash.slice(1))
+        assert(
+          read(target.pathname + 'index.html').includes('id="' + id + '"'),
+          'Missing fragment ' + href + ' linked from ' + url,
+        )
+      }
       targets.push(path)
     }
     links.set(url, targets)
