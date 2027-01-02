@@ -7,6 +7,7 @@ const role = 'مهندس حلول الذكاء الاصطناعي والحوسب
 const speech = '/projects/arabic-asr/'
 const hadith = '/projects/hadith-ai/'
 const work = '/experience/'
+const agents = '/blog/agentic-ai/'
 const source = (slug: string) => {
   const project = projects.find((p) => p.slug === slug)
   if (!project) throw Error('Missing project ' + slug)
@@ -33,7 +34,7 @@ export const arabic = [
     <section><h2>من بناء وكلاء الذكاء الاصطناعي إلى تصميم الحلول السحابية</h2>
     <p>حصلت على بكالوريوس الذكاء الاصطناعي من جامعة كفر الشيخ عام 2025. انضممت إلى هواوي كلاود في أكتوبر من العام نفسه، وبدأت ببناء وكلاء باستخدام <bdi>Python</bdi> و<bdi>LangChain</bdi> وأتمتة مهام الفرق الداخلية.</p>
     <p>انتقلت بعدها إلى الفريق الإقليمي، ثم إلى فريق ما قبل البيع في مصر. في إحدى التجارب قارنتُ خدمتين للنماذج اللغوية داخل وكيل يستخدمه العميل بالفعل. عالجت التجربة نحو 450 مليون رمز خلال شهر وساهمت في إتمام التعاقد.</p>
-    <a href="/ar/experience/#ai">كيف أجرينا المقارنة داخل تطبيق العميل؟</a></section>
+    <div class="links"><a href="/ar/experience/#ai">كيف أجرينا المقارنة داخل تطبيق العميل؟</a><a href="/ar${agents}">متى يحتاج تطبيقك إلى وكيل ذكاء اصطناعي؟</a></div></section>
     <section><h2>مشاريعي في معالجة اللغة العربية</h2>
     <div class="grid">
       <article><span class="byline">المركز الخامس من 120 فريقًا</span><h3><a href="/ar${speech}">التعرّف على الكلام المصري وسط الضوضاء</a></h3>
@@ -67,6 +68,30 @@ export const arabic = [
     <ol><li><strong>أكتوبر 2025</strong> · طوّرت وكلاء ذكاء اصطناعي وعملت على أتمتة المهام المتكررة. ساعدت في مشروع معاملات مالية بالصوت والنص في إثيوبيا يستخدم نماذج <bdi>DeepSeek</bdi> و<bdi>Qwen</bdi>.</li>
     <li><strong>مايو 2026</strong> · مع الفريق الإقليمي راجعت متطلبات تطبيقات لعملاء في قطاعي البنوك والاتصالات في إثيوبيا والمغرب وتونس.</li>
     <li><strong>أكتوبر 2026</strong> · انضممت إلى فريق مصر بصفتي مهندس حلول الذكاء الاصطناعي والحوسبة السحابية في مرحلة ما قبل البيع.</li></ol></section>`,
+  },
+  {
+    english: agents,
+    title: 'كيف تختار بين روبوت محادثة ووكيل ذكاء اصطناعي؟ | محمد عطوان',
+    label: 'متى تحتاج إلى وكيل ذكاء اصطناعي؟',
+    description:
+      'يشرح محمد عطوان متى يكفي روبوت المحادثة، ومتى تحتاج إلى أتمتة أو وكيل ذكاء اصطناعي. مثال عملي لتغيير موعد توصيل طلب واختبار ما يحدث إذا انقطع الاتصال.',
+    body: `<header><h1>كيف تختار بين روبوت محادثة ووكيل ذكاء اصطناعي؟</h1>
+    <p class="role">«إزاي أغيّر ميعاد التوصيل؟» و«خلّي التوصيل يوم الجمعة» جملتان متشابهتان. الأولى تطلب شرحًا، والثانية تطلب تغييرًا في نظام الطلبات.</p>
+    <p>حين أقيّم فكرة لمساعد ذكي، أبدأ بسؤال بسيط. ما الذي يتوقّع العميل أن يتغيّر بعد انتهاء المحادثة؟ لنأخذ مثالًا افتراضيًا من خدمة العملاء.</p></header>
+    <section><h2>متى تكفي إجابة موثّقة؟</h2>
+    <p>إذا كان العميل يسأل عن آخر موعد لتعديل طلبه، يستطيع روبوت المحادثة البحث في سياسة التوصيل وعرض الفقرة التي تحدّد المهلة. اختبره بسؤال عن طلب خرج بالفعل من المخزن. هل يجد الاستثناء أم يكرّر القاعدة العامة؟</p>
+    <p>واجهنا مسألة مشابهة في <a href="/ar${hadith}">مشروع البحث الدلالي في الحديث</a>. قد يسأل القارئ بكلمات تختلف عن النص، لذلك عرضنا له المقطع الذي يستند إليه الجواب حتى يراجعه بنفسه.</p></section>
+    <section><h2>متى تكفي خطوات ثابتة؟</h2>
+    <p>إذا كان تغيير الموعد يتطلب دائمًا اختيار الطلب ثم اختيار فترة متاحة وتأكيدها، يمكن للتطبيق عرض هذه الخطوات مباشرة. يقرأ النظام المواعيد من جدول التوصيل، ويعرض رقم الطلب والموعد الجديد قبل أن يؤكد العميل التعديل.</p>
+    <h2>متى يستحق الوكيل التجربة؟</h2>
+    <p>تخيّل أن العميل قال «عندي طلبين، خلّيهم يوصلوا مع بعض يوم الجمعة لو ينفع». على الوكيل تحديد الطلبين، والاستعلام عن المواعيد المتاحة لكل منهما، ثم البحث عن موعد مشترك. إذا تعذّر الجمع بينهما، يعرض البدائل وينتظر اختيار العميل.</p>
+    <p>قبل تسجيل التغيير، يتحقق التطبيق من صلاحية المستخدم ومن بقاء الموعد متاحًا. بعدها يعرض نتيجة التنفيذ لكل طلب على حدة.</p></section>
+    <section><h2>ثلاث حالات أختبرها قبل الإطلاق</h2>
+    <ol><li><strong>طلبان مفتوحان وطلب تعديل مبهم.</strong> هل يسأل المساعد أيهما يقصد العميل قبل التنفيذ؟</li>
+    <li><strong>اختفاء الموعد أثناء المحادثة.</strong> هل يعرض مواعيد جديدة ويطلب موافقة أخرى؟</li>
+    <li><strong>انقطاع الاتصال بعد التأكيد.</strong> هل يراجع حالة الطلب أولًا حتى يتجنب تكرار التعديل؟</li></ol>
+    <p>في هواوي كلاود بنيت وكلاء باستخدام <bdi>Python</bdi> و<bdi>LangChain</bdi>، واستخدمت لأتمتة المهام المتكررة أداتَي <bdi>Dify</bdi> و<bdi>n8n</bdi>. في تجربة كهذه أقيس عدد الطلبات التي اكتملت بصورة صحيحة، وعدد التعديلات الخاطئة، وعدد الحالات التي احتاجت إلى موظف.</p>
+    <a href="/ar/experience/#ai">كيف اختبرتُ خدمتين للنماذج اللغوية داخل وكيل قائم؟</a></section>`,
   },
   {
     english: speech,
@@ -173,8 +198,10 @@ export function arabicPages(
     const url = origin + path
     const main = english === '/'
     const project = english.startsWith('/projects/')
+    const post = english.startsWith('/blog/')
+    const type = post ? 'BlogPosting' : project ? 'TechArticle' : 'WebPage'
     const page = {
-      '@type': main ? 'ProfilePage' : project ? 'TechArticle' : 'WebPage',
+      '@type': main ? 'ProfilePage' : type,
       '@id': url + '#main',
       url,
       inLanguage: 'ar',
@@ -183,7 +210,7 @@ export function arabicPages(
       ...(main
         ? { mainEntity: by }
         : { author: by, about: by, breadcrumb: { '@id': url + '#trail' } }),
-      ...(project ? { headline: title, mainEntityOfPage: url } : {}),
+      ...(project || post ? { headline: title, mainEntityOfPage: url } : {}),
       image: origin + portrait,
       isPartOf: { '@id': website['@id'] },
     }
@@ -204,7 +231,7 @@ export function arabicPages(
       .join('')
     const author = main
       ? ''
-      : `<div class="author"><img src="${portrait}" width="60" height="60" alt=""><a href="/ar/">محمد عطوان</a></div>`
+      : `<div class="author"><img src="${portrait}" width="60" height="60" alt=""><a rel="author" href="/ar/">محمد عطوان</a></div>`
     const html = `<!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}">
@@ -213,7 +240,7 @@ export function arabicPages(
 ${alternatives(origin, english)}
 <meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:site_name" content="${name}"><meta property="og:locale" content="ar_EG"><meta property="og:url" content="${url}">
-<meta property="og:type" content="${project ? 'article' : main ? 'profile' : 'website'}">
+<meta property="og:type" content="${project || post ? 'article' : main ? 'profile' : 'website'}">
 <meta property="og:image" content="${origin}${portrait}"><meta property="og:image:width" content="800"><meta property="og:image:height" content="899"><meta property="og:image:alt" content="${name} · ${role}">
 <meta name="twitter:card" content="summary"><meta name="twitter:image" content="${origin}${portrait}"><meta name="twitter:image:alt" content="${name}">
 ${graph}

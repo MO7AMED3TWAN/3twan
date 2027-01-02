@@ -11,7 +11,7 @@ const website = {
   name: profile.name,
   url: origin + '/',
   inLanguage: ['en', 'ar'],
-  alternateName: 'محمد عطوان',
+  alternateName: ['محمد عطوان', '3twan.com'],
 }
 const person = {
   '@type': 'Person',
@@ -68,7 +68,7 @@ export const profilePage = schema({
   name: profile.name + ' | ' + profile.title,
   mainEntity: identity,
   isPartOf: website,
-  primaryImageOfPage: origin + '/about.jpg',
+  primaryImageOfPage: { '@type': 'ImageObject', url: person.image },
   inLanguage: 'en',
   hasPart: projects.map((p) => ({
     '@type': 'TechArticle',
@@ -82,7 +82,7 @@ const cases = [
     slug: 'arabic-asr',
     service: 'arabic-speech',
     label: 'Arabic Speech Recognition',
-    title: 'Arabic Speech Recognition for Noisy Audio',
+    title: 'Egyptian Arabic Speech Recognition at MTC-AIC2',
     description:
       'Mohamed Atwan led a four-person team to fifth place out of 120 teams at MTC-AIC2, training DeepSpeech 2 on noisy Egyptian dialogue.',
     context: 'MTC-AIC2 · 5th place · 2024',
@@ -156,6 +156,8 @@ blockquote{border-left:2px solid #57928b;padding-left:1em;margin:1em 0;color:#d5
 .tags li{padding:.25em .7em;border-radius:1em;background:#11323a;font-size:.9em;color:#cbebe7}
 .bottom{border-top:1px solid #264147;margin-top:3rem;padding-top:1.5rem}
 .bottom a{min-height:40px}
+.byline{display:flex;align-items:center;gap:.75rem;margin-top:1.35rem;font-weight:600}
+.byline img{border-radius:50%;object-fit:cover}
 @media(max-width:730px){
   .reading,.portrait{grid-template-columns:1fr}
   .portrait img{width:min(58%,240px)}
@@ -193,6 +195,9 @@ function page(
   const heading =
     escape(title) + (title.includes(profile.name) ? '' : ' | ' + profile.name)
   const article = ['BlogPosting', 'TechArticle'].includes(String(data['@type']))
+  const byline = article
+    ? `<div class="byline"><img src="/about.jpg" width="44" height="44" alt=""><a rel="author" href="/">${escape(profile.name)}</a></div>`
+    : ''
   const parent = path.split('/')[1]
   const trail = [
     { path: '/', title: 'Home' },
@@ -243,7 +248,7 @@ function page(
               isPartOf: website,
               mainEntity: { '@id': entity['@id'] },
             },
-            { ...entity, image: cover },
+            { ...entity, image: cover, mainEntityOfPage: { '@id': url } },
           ]
         : [
             {
@@ -267,7 +272,7 @@ ${alternatives(origin, path)}
 ${structured}<style>${style}</style><noscript><style>a[href^="/#"]{display:none!important}</style></noscript></head>
 <body><main><nav aria-label="Portfolio"><a class="home" href="/" aria-label="Mohamed Atwan home"><img alt="Atwan" width="394" height="96" src="/3TWAN-Night.svg"></a><a href="${path === '/contact/' ? '/#contact' : '/contact/'}" class="talk">${path === '/contact/' ? 'Open contact form' : 'Contact Mohamed'}</a></nav>
 <ol class="trail" aria-label="Breadcrumbs">${trailHTML}</ol>
-<header><small>${escape(context)}</small>${arLink ? ' &nbsp; ' + arLink : ''}<h1>${escape(title)}</h1><p>${escape(description)}</p></header>
+<header><small>${escape(context)}</small>${arLink ? ' &nbsp; ' + arLink : ''}<h1>${escape(title)}</h1><p>${escape(description)}</p>${byline}</header>
 ${body}<div class="bottom links">${[
       ['/', 'Portfolio'],
       ['/about/', 'About Mohamed'],
@@ -397,7 +402,7 @@ export const pages = [
       '/blog/' + a.slug + '/',
       a.title,
       a.excerpt,
-      'By Mohamed Atwan · ' + a.category + ' · ' + a.readTime,
+      a.category + ' · ' + a.readTime,
       `<article class="guide">${body}<div class="links"><a class="primary" href="/#services/${a.service}">${escape(a.action)}</a>${evidence}</div><h2>Further reading</h2>${related(a.service, a.slug)}<p><a href="/services/${a.service}/">Explore the service</a></p></article>`,
       {
         '@type': 'BlogPosting',
@@ -405,7 +410,6 @@ export const pages = [
         author: person,
         inLanguage: 'en',
         articleSection: a.category,
-        mainEntityOfPage: blogUrl + a.slug + '/',
         isPartOf: { '@type': 'Blog', url: blogUrl },
         articleBody: a.sections.flat().join('\n'),
       },

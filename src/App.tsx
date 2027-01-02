@@ -701,11 +701,11 @@ function App() {
           </nav>
         </main>
         <footer>
-          <a href={profile.github} rel="noreferrer" target="_blank">
+          <a href={profile.github} rel="me noreferrer" target="_blank">
             <Github />
             GitHub <ArrowUpRight />
           </a>
-          <a href={profile.linkedin} rel="noreferrer" target="_blank">
+          <a href={profile.linkedin} rel="me noreferrer" target="_blank">
             <Linkedin />
             LinkedIn <ArrowUpRight />
           </a>

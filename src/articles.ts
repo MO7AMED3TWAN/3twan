@@ -90,9 +90,9 @@ const guides: Guide[] = [
   {
     slug: 'agentic-ai',
     category: 'AI agents',
-    title: 'When does an AI assistant need an agent?',
+    title: 'When should a chatbot become an AI agent?',
     excerpt:
-      'Follow a support request from answering a question to taking an action, and decide where a person should stay in control.',
+      'Compare a chatbot, a fixed workflow and an AI agent using a delivery change. See where to ask for confirmation and how to test a failed update.',
     service: 'ai-assistants',
     action: 'Map an assistant workflow',
     sections: [

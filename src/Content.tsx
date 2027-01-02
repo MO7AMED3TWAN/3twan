@@ -139,6 +139,11 @@ export default function Content({
                 <a className="back" href={'/blog/' + article.slug + '/'}>
                   Article permalink <ArrowUpRight />
                 </a>
+                {article.slug === 'agentic-ai' && (
+                  <a className="back" href="/ar/blog/agentic-ai/" hrefLang="ar">
+                    Read in Arabic <ArrowUpRight />
+                  </a>
+                )}
               </div>
             </div>
           </div>

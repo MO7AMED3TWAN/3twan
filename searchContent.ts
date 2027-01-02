@@ -49,6 +49,7 @@ export const sections = [
       'I’m an AI & Cloud Solution Architect at Huawei Cloud in Egypt. I work with engineering teams to test AI services and design the infrastructure that runs them.',
     body: `<div class="portrait"><img src="/about.jpg" width="800" height="899" alt="Mohamed Atwan"><section><h2>From building agents to evaluating cloud platforms</h2>${profile.bio.map((t) => '<p>' + escape(t) + '</p>').join('')}<p>${escape(profile.achievements[0])}</p><div class="links">${cv}<a href="/experience/">Work experience</a><a href="/contact/">Contact me</a></div></section></div>
     <article><h2>Certifications</h2><ul>${credentials}</ul><p>Languages · ${escape(profile.languages)}</p></article>
+    <section><h2>My work in AI engineering</h2><p>At Huawei Cloud I built AI agents with Python and LangChain and automated recurring tasks with Dify and n8n. My Arabic NLP projects explore how to find a source passage by meaning and how to transcribe speech in noisy recordings.</p><div class="links"><a href="/blog/agentic-ai/">Choosing when to use an AI agent</a><a href="/projects/">Arabic NLP projects</a><a rel="me" href="${profile.github}">My work on GitHub</a><a rel="me" href="${profile.linkedin}">LinkedIn profile</a></div></section>
     <section><h2>Teaching and community</h2><p>${escape(otherWork[0].description)} ${escape(otherWork[1].description)}</p><div class="links"><a href="/testimonials/">Read LinkedIn recommendations</a><a href="/skills/">Explore my skills</a></div></section>`,
   },
   {
